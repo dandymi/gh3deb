@@ -2,23 +2,58 @@
 
 ![gh3deb-demo](docs/demo/gh3deb-demo.gif)
 
-> ⭐ **gh3deb saves you time? Give it a star!** It helps other Linux users discover this tool.
-> [⭐ Star gh3deb](https://github.com/LeisureLinux/gh3deb) · [🍴 Fork](https://github.com/LeisureLinux/gh3deb/fork)
+This is a fork of [LeisureLinux/ghdeb](https://github.com/LeisureLinux/ghdeb) with the following improvements integrated:
 
-[![Release](https://img.shields.io/github/v/release/LeisureLinux/gh3deb)](https://github.com/LeisureLinux/gh3deb/releases)
+## Improvements Integrated
+
+### Multi-Architecture Support Enhancement
+- Added support for **loong64** (loongarch64) and **riscv64** architectures
+- Cross-compilation capability for 5 architectures: amd64, arm64, armhf, loong64, riscv64
+
+### x86-64 Microarchitecture Variants
+- Automatic detection and selection of optimal x86-64 packages based on CPU capabilities
+- Selects v2/v3/v4 variants automatically based on `/proc/cpuinfo` detection
+- Falls back to plain `x86_64` package when no variant matches
+
+### APT Source Format Update
+- Updated to use the modern `deb822` format for APT source files (`.sources` instead of `.list`)
+
+### Release Workflow Improvements
+- Added `--pattern` option for version extraction from custom URL patterns
+- Enhanced `install-url` command with better URL template handling
+- Direct URL packages now integrate seamlessly with catalog management
+
+### Download Resilience
+- Improved HTTP/1.1 handling with explicit disable of HTTP/2 for proxy stability
+- Enhanced retry logic with exponential backoff
+- Better range request handling for download resumption
+
+### Package Catalog Extensions
+- Added new packages to the curated catalog (hyperfine, gitui, mise, uv, zellij, etc.)
+- Support for non-GitHub sources via direct URLs in catalog
+- GPG key verification for package signatures
+
+### Development Features
+- GitHub Actions workflow for automated releases
+- Shell autocompletion for bash, zsh, and fish
+- Bilingual output (Chinese/English) based on system locale
+
+## Original README (LeisureLinux/ghdeb)
+
+[![Release](https://img.shields.io/github/v/release/LeisureLinux/ghdeb)](https://github.com/LeisureLinux/ghdeb/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![GitHub Stars](https://img.shields.io/github/stars/LeisureLinux/gh3deb?style=social)](https://github.com/LeisureLinux/gh3deb/stargazers)
-[![GitHub Forks](https://img.shields.io/github/forks/LeisureLinux/gh3deb?style=social)](https://github.com/LeisureLinux/gh3deb/network)
+[![GitHub Stars](https://img.shields.io/github/stars/LeisureLinux/ghdeb?style=social)](https://github.com/LeisureLinux/ghdeb/stargazers)
+[![GitHub Forks](https://img.shields.io/github/forks/LeisureLinux/ghdeb?style=social)](https://github.com/LeisureLinux/ghdeb/network)
 
-**gh3deb** is a lightweight CLI tool that manages `.deb` packages downloaded from GitHub Releases — one command, no PPA, no manual download. It ships with a curated list of known GitHub `.deb` packages for short-name installs.
+**ghdeb** is a lightweight CLI tool that manages `.deb` packages downloaded from GitHub Releases — one command, no PPA, no manual download. It ships with a curated list of known GitHub `.deb` packages for short-name installs.
 
 ```bash
-gh3deb install LeisureLinux/gh3deb      # install latest gh3deb
-gh3deb update                          # refresh version info to local snapshot (like apt update)
-gh3deb list                            # list all catalog entries (reads local snapshot)
+gh3deb install sharkdp/bat          # install latest bat
+gh3deb update                       # refresh version info to local snapshot (like apt update)
+gh3deb list                         # list all catalog entries (reads local snapshot)
 ```
 
-## What problem does gh3deb solve?
+### What problem does ghdeb solve?
 
 Many excellent CLI tools — **bat**, **fd**, **ripgrep**, **gh**, **rustdesk**, **localsend** — distribute `.deb` packages via GitHub Releases, but the install workflow is painful:
 
@@ -28,11 +63,11 @@ Many excellent CLI tools — **bat**, **fd**, **ripgrep**, **gh**, **rustdesk**,
 4. `sudo dpkg -i` to install
 5. Repeat all of the above for every upgrade
 
-**gh3deb reduces this to a single command.**
+**ghdeb reduces this to a single command.**
 
 ## How to install gh3deb?
 
-### 方式一：通过 Freelamp APT 仓库安装（推荐）
+### 方式一：通过 APT 仓库安装（推荐）
 
 支持 amd64 / arm64 / armhf / loong64 / riscv64，Debian / Ubuntu 通用：
 
@@ -56,16 +91,16 @@ sudo apt install gh3deb
 
 ```bash
 # Download and install the latest release
-gh3deb install LeisureLinux/gh3deb
+gh3deb install LeisureLinux/ghdeb
 
 # Or install a specific version
-gh3deb install LeisureLinux/gh3deb@v0.6.0
+gh3deb install LeisureLinux/ghdeb@v0.6.0
 ```
 
 ### 方式三：从源码编译
 
 ```bash
-git clone https://github.com/LeisureLinux/gh3deb.git
+git clone https://github.com/LeisureLinux/ghdeb.git
 cd gh3deb && make build && sudo make install
 ```
 
@@ -75,15 +110,15 @@ gh3deb ships with a curated catalog of 50+ popular GitHub `.deb` packages. You c
 
 ```bash
 # Install by short name (mapped via catalog)
-gh3deb install bat                     # → sharkdp/bat
-gh3deb install fd                      # → sharkdp/fd
-gh3deb install ripgrep                 # → BurntSushi/ripgrep
-gh3deb install gh                      # → cli/cli
+gh3deb install bat                         # → sharkdp/bat
+gh3deb install fd                        # → sharkdp/fd
+gh3deb install ripgrep                   # → BurntSushi/ripgrep
+gh3deb install gh                       # → cli/cli
 
 # Search the catalog
-gh3deb search monitor                  # regex search by name/summary
+gh3deb search monitor                    # regex search by name/summary
 gh3deb update                          # refresh version info to local snapshot
-gh3deb list                           # list all catalog entries (reads local snapshot)
+gh3deb list                            # list all catalog entries (reads local snapshot)
 gh3deb catalog show bat                # show entry details
 ```
 
@@ -123,13 +158,13 @@ gh3deb clean --dry-run                 # preview only
 
 ```bash
 # Install the latest release of any GitHub project that provides .deb assets
-gh3deb install cli/cli               # GitHub CLI
+gh3deb install cli/cli                 # GitHub CLI
 gh3deb install rustdesk/rustdesk     # RustDesk remote desktop
 gh3deb install localsend/localsend   # LocalSend file sharing
 gh3deb install jgraph/drawio         # draw.io diagrams
 
 # Install a specific version
-gh3deb install LeisureLinux/gh3deb@v0.6.0
+gh3deb install LeisureLinux/ghdeb@v0.6.0
 ```
 
 gh3deb automatically detects your system architecture (`dpkg --print-architecture`) and selects the matching `.deb` asset from the release.
@@ -188,7 +223,7 @@ can build the download URL of any newer release.
 ### How direct URL packages are managed in the catalog
 
 A package installed from a URL is registered in the system catalog
-(`/etc/gh3deb/catalog.toml`) like any other entry, but with `repo` empty and
+(`.toml`) like any other entry, but with `repo` empty and
 `url` holding the download template:
 
 ```toml
@@ -200,7 +235,7 @@ url = "https://repo.protonvpn.com/debian/dists/stable/main/binary-all/protonvpn-
 ```
 
 The entry is recognised as URL-based when `url` is set and `repo` is not
-(`catalog.CatalogEntry.IsDirectURL`). Once registered, URL packages take part
+(`CatalogEntry.IsDirectURL`). Once registered, URL packages take part
 in the normal gh3deb workflow:
 
 | Command | Behaviour for a URL package |
@@ -261,7 +296,7 @@ hosted in an APT repository can be upgraded even without `--pattern`.
 version from GitHub, checks the locally installed version, determines which
 packages are upgradeable, and removes catalog entries that no longer provide a
 `.deb` for your architecture. The results are saved to a single system-level cache file
-(`/var/cache/gh3deb/cache.json`), and `gh3deb list` reads only that cache without
+(`.json`), and `gh3deb list` reads only that cache without
 hitting the network. Like `apt update`, `gh3deb update` writes to the root-owned
 system cache and may prompt for `sudo`.
 
@@ -275,13 +310,12 @@ gh3deb list
 
 ## How to upgrade all GitHub-sourced packages?
 
-
 ```bash
 # Upgrade everything gh3deb manages
 gh3deb upgrade
 
 # Upgrade a specific package
-gh3deb upgrade LeisureLinux/gh3deb
+gh3deb upgrade LeisureLinux/ghdeb
 
 # Upgrade by package name
 gh3deb upgrade rustdesk
@@ -308,7 +342,7 @@ gh3deb catalog validate --all
 
 ```bash
 # Show latest release info (without installing)
-gh3deb info LeisureLinux/gh3deb
+gh3deb info LeisureLinux/ghdeb
 
 # Refresh version info (GitHub latest + installed) into local snapshot
 gh3deb update
@@ -317,7 +351,7 @@ gh3deb update
 gh3deb list
 
 # View operation history for a package
-gh3deb history LeisureLinux/gh3deb
+gh3deb history LeisureLinux/ghdeb
 ```
 
 ## How does architecture matching work?
@@ -352,7 +386,7 @@ A level-N CPU will prefer a `_vN_` asset it can run, falling back to the plain
 ```bash
 # Via environment variable
 export https_proxy=http://your-proxy:8080
-gh3deb install LeisureLinux/gh3deb
+gh3deb install LeisureLinux/ghdeb
 
 # Or via config file (~/.config/gh3deb/config.json)
 echo '{"proxy": "http://your-proxy:8080"}' > ~/.config/gh3deb/config.json
@@ -410,4 +444,4 @@ If gh3deb saves you time, consider buying me a coffee ☕
 
 ## License
 
-MIT
+MIT, derived from [LeisureLinux/ghdeb](https://github.com/LeisureLinux/ghdeb)
