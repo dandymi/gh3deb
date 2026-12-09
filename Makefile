@@ -18,9 +18,6 @@ install: build
 	# 安装英文版 man 手册（默认）
 	install -d $(DESTDIR)$(MANDIR)/man1
 	install -m 644 man/en_US/$(BINARY).1 $(DESTDIR)$(MANDIR)/man1/$(BINARY).1
-	# 安装中文版 man 手册
-	install -d $(DESTDIR)$(MANDIR)/zh_CN/man1
-	install -m 644 man/zh_CN/$(BINARY).1 $(DESTDIR)$(MANDIR)/zh_CN/man1/$(BINARY).1
 	# 安装 bash 补全
 	install -d $(DESTDIR)$(DATADIR)/bash-completion/completions
 	install -m 644 completion/$(BINARY).bash $(DESTDIR)$(DATADIR)/bash-completion/completions/$(BINARY)
@@ -30,9 +27,6 @@ install: build
 	# 安装 fish 补全
 	install -d $(DESTDIR)$(DATADIR)/fish/vendor_completions.d
 	install -m 644 completion/$(BINARY).fish $(DESTDIR)$(DATADIR)/fish/vendor_completions.d/_$(BINARY)
-	# 安装包目录 (catalog.toml)
-	install -d $(DESTDIR)$(DATADIR)/gh3deb
-	install -m 644 catalog/catalog.toml $(DESTDIR)$(DATADIR)/gh3deb/catalog.toml
 	@echo "提示: 运行 'mandb' 更新 man 数据库 (可选)"
 	@echo "提示: bash 用户请运行 'source $(DATADIR)/bash-completion/completions/$(BINARY)' 或重新登录"
 	@echo "提示: zsh 用户请运行 'compinit' 或重新登录"

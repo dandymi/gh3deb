@@ -1,5 +1,5 @@
 Package: gh3deb
-Version: 0.7.52
+Version: 1.0.0
 Section: utils
 Priority: optional
 Architecture: amd64

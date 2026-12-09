@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-VERSION="${VERSION:-0.7.52}"
+VERSION="${VERSION:-1.0.0}"
 
 # 架构规格表: 别名(参数) -> "GOARCH|GOARM|dpkg架构"
 #   GOOS 固定为 linux。
@@ -63,9 +63,7 @@ env GOOS=linux GOARCH="$GOARCH" "${ENV_GOARM[@]}" \
 echo "📁 创建包目录结构..."
 mkdir -p ${PKG_DIR}/DEBIAN
 mkdir -p ${PKG_DIR}/usr/bin
-mkdir -p ${PKG_DIR}/etc/gh3deb
 mkdir -p ${PKG_DIR}/usr/share/man/man1
-mkdir -p ${PKG_DIR}/usr/share/man/zh_CN/man1
 mkdir -p ${PKG_DIR}/usr/share/bash-completion/completions
 mkdir -p ${PKG_DIR}/usr/share/zsh/site-functions
 mkdir -p ${PKG_DIR}/usr/share/fish/vendor_completions.d
@@ -79,10 +77,6 @@ chmod 755 ${PKG_DIR}/usr/bin/gh3deb
 cp man/en_US/gh3deb.1 ${PKG_DIR}/usr/share/man/man1/gh3deb.1
 chmod 644 ${PKG_DIR}/usr/share/man/man1/gh3deb.1
 
-# 中文版 man
-cp man/zh_CN/gh3deb.1 ${PKG_DIR}/usr/share/man/zh_CN/man1/gh3deb.1
-chmod 644 ${PKG_DIR}/usr/share/man/zh_CN/man1/gh3deb.1
-
 # bash 补全
 cp completion/gh3deb.bash ${PKG_DIR}/usr/share/bash-completion/completions/gh3deb
 chmod 644 ${PKG_DIR}/usr/share/bash-completion/completions/gh3deb
@@ -94,16 +88,6 @@ chmod 644 ${PKG_DIR}/usr/share/zsh/site-functions/_gh3deb
 # fish 补全
 cp completion/gh3deb.fish ${PKG_DIR}/usr/share/fish/vendor_completions.d/_gh3deb
 chmod 644 ${PKG_DIR}/usr/share/fish/vendor_completions.d/_gh3deb
-
-# 安装 curated catalog.toml（直接随包分发，不再扫描 OS 已装包）
-cp catalog/catalog.toml ${PKG_DIR}/etc/gh3deb/catalog.toml
-chmod 644 ${PKG_DIR}/etc/gh3deb/catalog.toml
-
-# 安装 dpkg hook 脚本
-cp debian/hooks_template/remove-monitor.sh ${PKG_DIR}/usr/share/gh3deb/hooks/remove-monitor.sh
-chmod 755 ${PKG_DIR}/usr/share/gh3deb/hooks/remove-monitor.sh
-cp debian/hooks_template/refresh-installed-cache.sh ${PKG_DIR}/usr/share/gh3deb/hooks/refresh-installed-cache.sh
-chmod 755 ${PKG_DIR}/usr/share/gh3deb/hooks/refresh-installed-cache.sh
 
 # 生成控制文件（替换 Version 与 Architecture 字段）
 sed -e "s/^Version:.*/Version: ${VERSION}/" -e "s/^Architecture:.*/Architecture: ${TARGET_ARCH}/" debian/control > ${PKG_DIR}/DEBIAN/control
