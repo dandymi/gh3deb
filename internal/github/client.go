@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/leisurelinux/ghdeb/internal/config"
-	"github.com/leisurelinux/ghdeb/internal/i18n"
+	"github.com/leisurelinux/gh3deb/internal/config"
+	"github.com/leisurelinux/gh3deb/internal/i18n"
 )
 
 // ErrNoStableRelease 表示仓库没有可用的稳定 release（均为 draft 或 prerelease）。
@@ -128,6 +128,12 @@ func NewClient() *Client {
 		},
 		token: token,
 	}
+}
+
+// NewHTTPTransport 创建与 GitHub 相同的 HTTP 传输层
+// 用于在 main 包中创建 HTTP 客户端进行 URL 下载
+func NewHTTPTransport() *http.Transport {
+	return newTransport()
 }
 
 // GetLatestRelease 获取最新 release（排除 draft 和 prerelease）

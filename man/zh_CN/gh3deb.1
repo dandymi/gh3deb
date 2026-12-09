@@ -1,43 +1,79 @@
-.TH GHDEB 1 "2026-08-03" "ghdeb 0.7.51" "用户命令"
+.TH GH3DEB 1 "2026-08-03" "gh3deb 0.7.51" "用户命令"
 .SH 名称
-ghdeb \- 管理从 GitHub Releases 下载的 .deb 包
+gh3deb \- 管理从 GitHub Releases 下载的 .deb 包
 .SH 概要
-.B ghdeb
+.B gh3deb
 .I 命令
 .RI [ 参数 ]
 .SH 描述
-.B ghdeb
+.B gh3deb
 管理从 GitHub Releases 下载的 .deb 包。
 它在一个命令中处理架构检测、资源匹配、下载和安装。
 .SH 命令
 .SS install
-.B ghdeb install
+.B gh3deb install
 .IB owner / repo [ @tag ]
 .br
-.B ghdeb install
+.B gh3deb install
 .I 短名称
 .PP
 安装或升级包到指定版本。如未指定 tag，则使用最新稳定版。
 支持使用目录中的短名称（如
 .IR bat 、
 .IR fd ）。
+.SS install\-url
+.B gh3deb install\-url
+.I url
+.RB [ \-\-pattern
+.IR 占位符 ]
+.RB [ \-\-latest\-url
+.IR url ]
+.PP
+从指定的 HTTP/HTTPS URL 直接安装 .deb 包。文件会下载到缓存目录，
+其架构会与当前系统比对校验（声明为
+.B all
+的包在任何架构上均可安装），并打印 SHA256 校验值，最后用
+.B dpkg
+完成安装。
+.PP
+.RB \-\-pattern
+用于标明版本号在 URL 中的位置，例如
+.B \-\-pattern "{VERSION}"
+配合
+.I https://example.com/pkg_{VERSION}_amd64.deb
+使用。此时 URL 会以模板形式存入目录，以便
+.B gh3deb upgrade\-url
+后续识别更新的版本。
+.RB \-\-latest\-url
+指向一个以纯文本返回最新版本号的地址，作为版本发现的首选来源。
+.SS upgrade\-url
+.B gh3deb upgrade\-url
+.I 包名
+.PP
+检查通过 URL 安装的包是否存在更新的版本并完成升级。已安装版本从 dpkg 读取；
+最新版本自动发现，依次尝试：目录中记录的
+.B latest_url
+、该 URL 所属 APT 仓库的
+.B Packages
+索引、以及 URL 所在目录的列表页。版本比较遵循 Debian 规则，
+因此 1.0.10 比 1.0.9 新。
 .SS upgrade
-.B ghdeb upgrade
+.B gh3deb upgrade
 .RI [ owner/repo ]
 .PP
 升级已管理的包。如未指定包名，则升级所有已管理的包。升级前自动扫描 orphan 包。
 .SS reinstall
-.B ghdeb reinstall
+.B gh3deb reinstall
 .I 包名
 .PP
 强制重新安装指定包，下载并安装最新 release。历史记录标记为重装。
 .SS search
-.B ghdeb search
+.B gh3deb search
 .I 关键词
 .PP
 在包目录中搜索，支持按名称、显示名、简介匹配。支持正则表达式。
 .SS update
-.B ghdeb update
+.B gh3deb update
 .RB [ \-\-verbose ]
 .PP
 加
@@ -49,20 +85,20 @@ ghdeb \- 管理从 GitHub Releases 下载的 .deb 包
 .B apt update
 。查询目录中各 GitHub 仓库的最新版本、本地已装版本并判定是否可升级，
 校验并移除无当前架构 .deb 包的目录条目，将结果写入单一系统级缓存文件
-(/var/cache/ghdeb/cache.json)。与
+(/var/cache/gh3deb/cache.json)。与
 .B apt update
 类似，需要写入 root 所有的系统缓存，可能提示输入
 .BR sudo
 密码。
 之后
-.B ghdeb list
+.B gh3deb list
 只读取该快照，不再实时查询网络。
 .SS list
-.B ghdeb list
+.B gh3deb list
 .RB [ \-\-json ]
 .PP
 列出包目录中的所有条目，仅读取
-.B ghdeb update
+.B gh3deb update
 生成的本地快照文件，不访问网络。显示短名称、仓库、已装版本和最新版本；
 若已装版本低于最新版本，条目会标记为可升级。未运行过 update 时相关版本列显示 "-"。
 .TP
@@ -70,26 +106,26 @@ ghdeb \- 管理从 GitHub Releases 下载的 .deb 包
 以 JSON 格式输出列表。
 
 .SS catalog
-.B ghdeb catalog
+.B gh3deb catalog
 .I 子命令
 .PP
 管理包目录。目录将短名称映射到 GitHub 仓库（或直接 .deb URL），
 用于短名称安装。
 .RS
-.B ghdeb list
+.B gh3deb list
 列出目录中的所有条目。
 .TP
-.B ghdeb catalog show
+.B gh3deb catalog show
 .I 名称
 显示目录条目的详细信息。
 .TP
-.B ghdeb catalog search
+.B gh3deb catalog search
 .I 关键词
 搜索目录（与顶层
 .B search
 命令相同）。
 .TP
-.B ghdeb catalog add
+.B gh3deb catalog add
 .I 名称
 .B \-\-repo
 .I owner/repo
@@ -104,7 +140,7 @@ ghdeb \- 管理从 GitHub Releases 下载的 .deb 包
 .RB [ \-\-gpg-key
 .I url ]
 向系统目录
-.RI ( /etc/ghdeb/catalog.toml )
+.RI ( /etc/gh3deb/catalog.toml )
 添加条目。
 .B \-\-repo
 和
@@ -115,25 +151,25 @@ ghdeb \- 管理从 GitHub Releases 下载的 .deb 包
 .B \-\-gpg-key
 指定 GPG 公钥 URL，用于签名校验。
 .TP
-.B ghdeb catalog delete
+.B gh3deb catalog delete
 .I 名称
 从系统目录中删除条目。
 .TP
 .TP
-.B ghdeb catalog modify
+.B gh3deb catalog modify
 .I 名称
 .B \-\-repo
 .I owner/repo
 修改已有系统目录条目对应的仓库。
 .TP
-.B ghdeb catalog validate
+.B gh3deb catalog validate
 .RB [ 名称 ]
 .RB [ \-\-all ]
 校验目录条目，移除未提供当前架构 .deb 的条目。不指定参数时校验并
 清洗全部条目；指定名称时仅校验该条目。
 .RE
 .SS show / info
-.B ghdeb show
+.B gh3deb show
 .I 包名
 .PP
 显示仓库的最新 release 信息，包括匹配当前架构的下载资源。
@@ -142,35 +178,35 @@ ghdeb \- 管理从 GitHub Releases 下载的 .deb 包
 .B show
 的别名。
 .SS history
-.B ghdeb history
+.B gh3deb history
 .IB owner / repo
 .PP
 显示某个包的完整操作历史（安装、升级、卸载）。
 .SS purge
-.B ghdeb purge
+.B gh3deb purge
 .I 包名
 .PP
 使用
 .B apt-get purge
 卸载软件包，并用
 .B autoremove
-清理依赖。同时移除 ghdeb 管理记录。
+清理依赖。同时移除 gh3deb 管理记录。
 .SS clean
-.B ghdeb clean
+.B gh3deb clean
 .RB [ \-\-dry\-run ]
 .PP
 清理
-.B /var/cache/ghdeb/
+.B /var/cache/gh3deb/
 中缓存的 .deb 文件。使用
 .B \-\-dry\-run
 可预览将被删除的文件而不实际删除。
 .SS version
-.B ghdeb version
+.B gh3deb version
 .PP
-显示 ghdeb 版本。
+显示 gh3deb 版本。
 .SH 目录系统
 包目录采用 TOML 格式，存放于系统路径
-.B /etc/ghdeb/catalog.toml
+.B /etc/gh3deb/catalog.toml
 ，内置 curated 的 GitHub .deb 包列表。
 .PP
 目录条目格式：
@@ -198,19 +234,19 @@ URL 占位符：
 .SH GPG 校验
 当目录条目包含
 .B gpg_key
-字段时，ghdeb 会在下载 .deb 包后使用指定的 GPG 公钥尝试验证签名。
+字段时，gh3deb 会在下载 .deb 包后使用指定的 GPG 公钥尝试验证签名。
 若校验失败，安装将被中止。
 .SH 缓存
-.B ghdeb
+.B gh3deb
 将每个目录包的状态（已装、已装版本、GitHub 最新版本、可升级）扁平化
 缓存在单个文件
-.B /var/cache/ghdeb/cache.json
+.B /var/cache/gh3deb/cache.json
 中，TTL 为 24 小时。下载的 .deb 文件缓存在
-.B /var/cache/ghdeb/
+.B /var/cache/gh3deb/
 中。
 .SH 状态文件
 已管理包的记录存储在
-.B /var/cache/ghdeb/history.json
+.B /var/cache/gh3deb/history.json
 中。
 .SH 语言环境
 输出语言由
@@ -218,16 +254,16 @@ URL 占位符：
 环境变量决定。中文 (zh_*) 产生中文输出；其他所有 locale 产生英文输出。
 .SH 文件
 .TP
-.B /etc/ghdeb/catalog.toml
+.B /etc/gh3deb/catalog.toml
 系统包目录（内置 curated 的 GitHub .deb 包列表）。
 .TP
-.B /var/cache/ghdeb/cache.json
+.B /var/cache/gh3deb/cache.json
 扁平化统一缓存：每个目录包一条记录（已装状态、已装/最新版本、可升级，24 小时 TTL）。
 .TP
-.B /var/cache/ghdeb/*.deb
+.B /var/cache/gh3deb/*.deb
 已下载的 .deb 包缓存。
 .TP
-.B /var/cache/ghdeb/history.json
+.B /var/cache/gh3deb/history.json
 已管理包的状态记录。
 .SH 退出状态
 .TP
@@ -238,47 +274,56 @@ URL 占位符：
 错误（参数无效、网络失败、安装失败等）。
 .SH 示例
 .TP
-.B ghdeb install bat
+.B gh3deb install bat
 通过短名称安装 bat。
 .TP
-.B ghdeb install LeisureLinux/ghdeb
-安装 ghdeb 最新版。
+.B gh3deb install LeisureLinux/gh3deb
+安装 gh3deb 最新版。
 .TP
-.B ghdeb install LeisureLinux/ghdeb@v0.6.0
-安装 ghdeb 指定版本。
+.B gh3deb install LeisureLinux/gh3deb@v0.6.0
+安装 gh3deb 指定版本。
 .TP
-.B ghdeb update
+.B gh3deb install\-url https://repo.protonvpn.com/debian/dists/stable/main/binary\-all/protonvpn\-stable\-release_1.0.10_all.deb
+直接从 URL 安装 .deb 包。
+.TP
+.B gh3deb install\-url https://example.com/pkg_{VERSION}_amd64.deb \-\-pattern {VERSION}
+从 URL 安装，并记录版本号在 URL 中的位置，以便后续识别新版本。
+.TP
+.B gh3deb upgrade\-url protonvpn\-stable\-release
+检查并安装通过 URL 安装的包的新版本。
+.TP
+.B gh3deb update
 刷新各包最新/已装版本信息到本地快照。
 .TP
-.B ghdeb upgrade
+.B gh3deb upgrade
 升级所有已管理的包。
 .TP
-.B ghdeb search monitor
+.B gh3deb search monitor
 搜索目录中包含 "monitor" 的包。
 .TP
-.B ghdeb list
+.B gh3deb list
 列出所有目录条目。
 .TP
-.B ghdeb catalog add myapp \-\-repo user/myapp \-\-summary "我的应用"
+.B gh3deb catalog add myapp \-\-repo user/myapp \-\-summary "我的应用"
 向系统目录添加自定义条目。
 .TP
-.B ghdeb catalog add myapp \-\-url "https://example.com/myapp_{version}_{arch}.deb"
+.B gh3deb catalog add myapp \-\-url "https://example.com/myapp_{version}_{arch}.deb"
 添加非 GitHub 来源到目录。
 .TP
-.B ghdeb catalog delete myapp
+.B gh3deb catalog delete myapp
 从系统目录删除自定义条目。
 .TP
-.B ghdeb clean \-\-dry\-run
+.B gh3deb clean \-\-dry\-run
 预览将被清理的缓存文件。
 .TP
-.B ghdeb purge rustdesk
+.B gh3deb purge rustdesk
 卸载 rustdesk 并清理。
 .SH SHELL 补全
-.B ghdeb
+.B gh3deb
 提供 bash、zsh 和 fish 的补全脚本。安装后新 shell 自动生效。
 .PP
 .B bash:
-source /usr/share/bash-completion/completions/ghdeb
+source /usr/share/bash-completion/completions/gh3deb
 .br
 或重启 shell。
 .PP
@@ -286,15 +331,15 @@ source /usr/share/bash-completion/completions/ghdeb
 运行
 .I compinit
 或重启 shell。补全安装在
-.IR /usr/share/zsh/site-functions/_ghdeb 。
+.IR /usr/share/zsh/site-functions/_gh3deb 。
 .PP
 .B fish:
 补全安装在
-.IR /usr/share/fish/vendor_completions.d/ghdeb.fish 。
+.IR /usr/share/fish/vendor_completions.d/gh3deb.fish 。
 .SH 参见
 .BR dpkg (1),
 .BR apt (8)
 .SH 作者
 由 LeisureLinux 编写。
 .SH 报告错误
-在 <https://github.com/LeisureLinux/ghdeb/issues> 报告问题
+在 <https://github.com/LeisureLinux/gh3deb/issues> 报告问题

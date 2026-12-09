@@ -4,9 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/leisurelinux/ghdeb/internal/i18n"
-
-	"github.com/leisurelinux/ghdeb/internal/deb"
+	"github.com/leisurelinux/gh3deb/internal/deb"
+	"github.com/leisurelinux/gh3deb/internal/i18n"
 )
 
 // 特殊变体关键词，优先级较低

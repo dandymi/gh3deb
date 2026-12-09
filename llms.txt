@@ -1,32 +1,32 @@
-# ghdeb
+# gh3deb
 
-> ghdeb is a lightweight CLI that installs and upgrades .deb packages directly from GitHub Releases on Debian/Ubuntu systems. It automates the entire find-download-install cycle for software distributed outside apt repositories, and keeps an up-to-date local snapshot so `list`/`upgrade` work offline.
+> gh3deb is a lightweight CLI that installs and upgrades .deb packages directly from GitHub Releases on Debian/Ubuntu systems. It automates the entire find-download-install cycle for software distributed outside apt repositories, and keeps an up-to-date local snapshot so `list`/`upgrade` work offline.
 
 ## Core Commands
 
-- `ghdeb install <owner/repo>[@tag]` or `ghdeb install <shortname>`: Install or upgrade a package from GitHub Releases. Auto-detects the system architecture and selects the matching `.deb` asset. Installing by `owner/repo` on the command line also auto-adds the repo to the system catalog (short name = repo, or `owner-repo` on conflict) and updates the cache snapshot immediately.
-- `ghdeb upgrade [owner/repo]`: Upgrade all managed packages (or one). Before upgrading it auto-scans for orphan packages, and after each upgrade it refreshes the cache snapshot so later `list`/`upgrade` reflect the new versions.
-- `ghdeb update [--verbose]`: Refresh version info like `apt update` — query the latest version from GitHub, check the locally installed version, determine upgradeability, and prune catalog entries that have no `.deb` for the current architecture. Validates the `.deb` asset in the same request (no second network round). Writes the unified snapshot to `/var/cache/ghdeb/cache.json`.
-- `ghdeb list [--json]` (alias `ls`): List all catalog entries, reading only the local snapshot produced by `ghdeb update` (no network). Flags installed vs. latest versions; marks entries as upgradeable.
-- `ghdeb show <owner/repo|pkgname>` (alias `info`): Show the latest release information for a package, including the matched `.deb` asset for the current architecture. Does not install.
-- `ghdeb search <pattern>`: Search the catalog by name, pretty name, or summary (supports regex).
-- `ghdeb reinstall <pkg>`: Force reinstall by downloading and installing the latest release again; marks the history entry as a reinstall.
-- `ghdeb purge <pkg>`: Uninstall via `apt-get purge`, clean up with `autoremove`, and remove the ghdeb management record.
-- `ghdeb clean [--dry-run]`: Remove cached `.deb` files from `/var/cache/ghdeb/`.
-- `ghdeb history <owner/repo>`: Show the full operation history (install/upgrade/purge) for a package.
-- `ghdeb version`: Print the version.
-- `ghdeb catalog <subcommand>`: Manage the catalog — `add`, `delete`/`del`/`rm`, `modify`, `validate [--all]`, `show`, `search`.
+- `gh3deb install <owner/repo>[@tag]` or `gh3deb install <shortname>`: Install or upgrade a package from GitHub Releases. Auto-detects the system architecture and selects the matching `.deb` asset. Installing by `owner/repo` on the command line also auto-adds the repo to the system catalog (short name = repo, or `owner-repo` on conflict) and updates the cache snapshot immediately.
+- `gh3deb upgrade [owner/repo]`: Upgrade all managed packages (or one). Before upgrading it auto-scans for orphan packages, and after each upgrade it refreshes the cache snapshot so later `list`/`upgrade` reflect the new versions.
+- `gh3deb update [--verbose]`: Refresh version info like `apt update` — query the latest version from GitHub, check the locally installed version, determine upgradeability, and prune catalog entries that have no `.deb` for the current architecture. Validates the `.deb` asset in the same request (no second network round). Writes the unified snapshot to `/var/cache/gh3deb/cache.json`.
+- `gh3deb list [--json]` (alias `ls`): List all catalog entries, reading only the local snapshot produced by `gh3deb update` (no network). Flags installed vs. latest versions; marks entries as upgradeable.
+- `gh3deb show <owner/repo|pkgname>` (alias `info`): Show the latest release information for a package, including the matched `.deb` asset for the current architecture. Does not install.
+- `gh3deb search <pattern>`: Search the catalog by name, pretty name, or summary (supports regex).
+- `gh3deb reinstall <pkg>`: Force reinstall by downloading and installing the latest release again; marks the history entry as a reinstall.
+- `gh3deb purge <pkg>`: Uninstall via `apt-get purge`, clean up with `autoremove`, and remove the gh3deb management record.
+- `gh3deb clean [--dry-run]`: Remove cached `.deb` files from `/var/cache/gh3deb/`.
+- `gh3deb history <owner/repo>`: Show the full operation history (install/upgrade/purge) for a package.
+- `gh3deb version`: Print the version.
+- `gh3deb catalog <subcommand>`: Manage the catalog — `add`, `delete`/`del`/`rm`, `modify`, `validate [--all]`, `show`, `search`.
 
 ## Key Features
 
 - **Zero configuration**: Works out of the box; no config files required.
 - **Multi-architecture support**: Auto-detects via `dpkg --print-architecture` and cross-compiles for 5 architectures — amd64, arm64, armhf, loong64 (loongarch64), riscv64. Matches release assets by filename patterns.
 - **Smart asset selection**: Prefers standard `.deb` packages, skips musl/static/portable variants.
-- **Automatic catalog population**: A direct `install owner/repo` that succeeds auto-registers the repo in `/etc/ghdeb/catalog.toml`, so short-name installs/upgrades work afterwards.
-- **Unified cache snapshot**: `install`/`upgrade`/`update` all refresh `/var/cache/ghdeb/cache.json` (24h TTL); `list`/`upgrade` read only that snapshot and stay offline.
+- **Automatic catalog population**: A direct `install owner/repo` that succeeds auto-registers the repo in `/etc/gh3deb/catalog.toml`, so short-name installs/upgrades work afterwards.
+- **Unified cache snapshot**: `install`/`upgrade`/`update` all refresh `/var/cache/gh3deb/cache.json` (24h TTL); `list`/`upgrade` read only that snapshot and stay offline.
 - **Orphan package detection**: Before upgrading, scans for `.deb` packages installed without an apt source — a common gap in Debian/Ubuntu systems.
 - **Download resilience**: 3 retries with exponential backoff, resume support, HTTP 416 handling.
-- **Proxy support**: Respects `https_proxy`/`http_proxy` and `~/.config/ghdeb/config.json`.
+- **Proxy support**: Respects `https_proxy`/`http_proxy` and `~/.config/gh3deb/config.json`.
 - **Non-interactive install**: Sets `DEBIAN_FRONTEND=noninteractive` to avoid debconf prompts.
 - **Shell autocompletion**: Built-in zsh, bash, and fish completion scripts.
 - **Bilingual output**: Chinese and English, selected by system locale.
@@ -35,50 +35,50 @@
 
 ### Install a tool from GitHub (auto-adds to catalog)
 ```
-ghdeb install rustdesk/rustdesk
-ghdeb list
+gh3deb install rustdesk/rustdesk
+gh3deb list
 ```
 
 ### Short-name install after it was registered
 ```
-ghdeb install rustdesk
+gh3deb install rustdesk
 ```
 
 ### Refresh version info, then list what's installed
 ```
-ghdeb update
-ghdeb list
+gh3deb update
+gh3deb list
 ```
 
 ### Upgrade everything (also refreshes the cache)
 ```
-ghdeb upgrade
+gh3deb upgrade
 ```
 
 ### Install a direct catalog/URL-based package
 ```
-ghdeb catalog add myapp --repo user/myapp
-ghdeb install myapp
+gh3deb catalog add myapp --repo user/myapp
+gh3deb install myapp
 ```
 
 ## Architecture
 
 - Written in Go, single binary, no runtime dependencies; cross-compiled for amd64, arm64, armhf, loong64, riscv64.
 - Uses the GitHub REST API (unauthenticated 60 req/hr; with `GITHUB_TOKEN`/`GH_TOKEN` up to 5000 req/hr).
-- Catalog in `/etc/ghdeb/catalog.toml` (curated, shipped with the package).
-- Unified flattened cache `/var/cache/ghdeb/cache.json` (24h TTL): one record per catalog package (installed state, installed/latest version, upgradeable).
-- `ghdeb update`/`install`/`upgrade` write the cache; `ghdeb list` reads only it without network (like `apt update`).
-- Managed package state tracked in `/var/cache/ghdeb/history.json`.
+- Catalog in `/etc/gh3deb/catalog.toml` (curated, shipped with the package).
+- Unified flattened cache `/var/cache/gh3deb/cache.json` (24h TTL): one record per catalog package (installed state, installed/latest version, upgradeable).
+- `gh3deb update`/`install`/`upgrade` write the cache; `gh3deb list` reads only it without network (like `apt update`).
+- Managed package state tracked in `/var/cache/gh3deb/history.json`.
 
 ## How it differs from alternatives
 
-- vs `apt`: ghdeb manages packages NOT in any apt repository (GitHub Releases only).
-- vs manual `wget` + `dpkg -i`: ghdeb automates the entire find-download-install cycle.
-- vs github-apt-repos / inapt: ghdeb is a client-side tool, no server infrastructure needed.
-- vs gitdeb: ghdeb is a compiled Go binary with multi-arch support, retry logic, and state management.
+- vs `apt`: gh3deb manages packages NOT in any apt repository (GitHub Releases only).
+- vs manual `wget` + `dpkg -i`: gh3deb automates the entire find-download-install cycle.
+- vs github-apt-repos / inapt: gh3deb is a client-side tool, no server infrastructure needed.
+- vs gitdeb: gh3deb is a compiled Go binary with multi-arch support, retry logic, and state management.
 
 ## Repository
 
-- Source: https://github.com/LeisureLinux/ghdeb
+- Source: https://github.com/LeisureLinux/gh3deb
 - License: MIT
 - Language: Go

@@ -1,16 +1,16 @@
 #!/bin/bash
 set -e
 
-# ghdeb prerm - 在包被移除之前执行
+# gh3deb prerm - 在包被移除之前执行
 # 只删除 apt hook 配置，阻止后续触发
 # 不删脚本文件，让 dpkg 自己处理
 
-echo "🗑️  正在移除 ghdeb..."
+echo "🗑️  正在移除 gh3deb..."
 
 # 先删 apt hook 配置，阻止后续 apt 操作触发 hook
-if [ -f /etc/apt/apt.conf.d/99ghdeb-hook ]; then
-    rm -f /etc/apt/apt.conf.d/99ghdeb-hook
+if [ -f /etc/apt/apt.conf.d/99gh3deb-hook ]; then
+    rm -f /etc/apt/apt.conf.d/99gh3deb-hook
 fi
 
-echo "✅ ghdeb 已移除"
+echo "✅ gh3deb 已移除"
 exit 0

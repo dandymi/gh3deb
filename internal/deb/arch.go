@@ -92,6 +92,54 @@ func ExtractPkgName(debPath string) string {
 	return strings.TrimSpace(string(out))
 }
 
+// ExtractVersion 从 deb 文件提取版本号
+func ExtractVersion(debPath string) string {
+	cmd := exec.Command("dpkg-deb", "-f", debPath, "Version")
+	out, err := cmd.Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+}
+
+// ExtractArch 从 deb 文件提取目标架构。
+// 返回 "all" 表示该包与架构无关（如 protonvpn-stable-release 这类仓库配置包）。
+func ExtractArch(debPath string) string {
+	cmd := exec.Command("dpkg-deb", "-f", debPath, "Architecture")
+	out, err := cmd.Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+}
+
+// IsArchCompatible 判断给定的 deb 架构是否与当前系统架构兼容。
+// "all" 类型的包对任何架构都兼容。
+func IsArchCompatible(debArch string, sysArch *ArchInfo) bool {
+	if debArch == "" {
+		return true // 无法判定时不做拦截
+	}
+	if debArch == "all" {
+		return true
+	}
+	if sysArch == nil {
+		return true
+	}
+	if debArch == sysArch.DpkgArch {
+		return true
+	}
+	// 允许 dpkg 常见的等价架构写法
+	switch sysArch.DpkgArch {
+	case "amd64":
+		return debArch == "x86_64"
+	case "arm64":
+		return debArch == "aarch64"
+	case "armhf":
+		return debArch == "armv7l" || debArch == "arm"
+	}
+	return false
+}
+
 // IsPackageInstalled 检查 deb 包是否已安装
 func IsPackageInstalled(pkgName string) bool {
 	cmd := exec.Command("dpkg-query", "-W", "-f=${Status}", pkgName)

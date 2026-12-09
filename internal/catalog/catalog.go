@@ -1,4 +1,4 @@
-// Package catalog 提供包目录管理，仅支持系统级配置 /etc/ghdeb/catalog.toml
+// Package catalog 提供包目录管理，仅支持系统级配置 /etc/gh3deb/catalog.toml
 package catalog
 
 import (
@@ -17,7 +17,8 @@ type CatalogEntry struct {
 	PrettyName string `toml:"pretty_name,omitempty"`
 	Website    string `toml:"website,omitempty"`
 	Summary    string `toml:"summary,omitempty"`
-	URL        string `toml:"url,omitempty"`        // 非 GitHub 来源的直接下载 URL 模板
+	URL        string `toml:"url,omitempty"`         // 非 GitHub 来源的直接下载 URL 模板
+	LatestURL  string `toml:"latest_url,omitempty"`  // 用于自动版本发现的 URL
 	GPGKey     string `toml:"gpg_key,omitempty"`     // GPG 公钥 URL
 }
 
@@ -26,9 +27,9 @@ type Catalog struct {
 	Packages map[string]*CatalogEntry // key = 短名称
 }
 
-const defaultSystemCatalogPath = "/etc/ghdeb/catalog.toml"
+const defaultSystemCatalogPath = "/etc/gh3deb/catalog.toml"
 
-// Load 加载系统目录 /etc/ghdeb/catalog.toml
+// Load 加载系统目录 /etc/gh3deb/catalog.toml
 func Load() (*Catalog, error) {
 	cat := &Catalog{Packages: make(map[string]*CatalogEntry)}
 	path := SystemCatalogPath()
@@ -146,7 +147,7 @@ func ValidateCatalogEntry(entry *CatalogEntry) error {
 
 // SystemCatalogPath 返回系统目录路径
 func SystemCatalogPath() string {
-	if path := os.Getenv("GHCETALOG_PATH"); path != "" {
+	if path := os.Getenv("GH3DEB_CATALOG_PATH"); path != "" {
 		return path
 	}
 	return defaultSystemCatalogPath
@@ -170,6 +171,9 @@ func FormatEntry(name string, entry *CatalogEntry) string {
 	}
 	if entry.URL != "" {
 		sb.WriteString(fmt.Sprintf("URL: %s\n", entry.URL))
+	}
+	if entry.LatestURL != "" {
+		sb.WriteString(fmt.Sprintf("Latest URL: %s\n", entry.LatestURL))
 	}
 	if entry.PrettyName != "" {
 		sb.WriteString(fmt.Sprintf("显示名: %s\n", entry.PrettyName))

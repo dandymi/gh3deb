@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""生成 ghdeb 演示 GIF（终端动画，纯 Pillow 绘制，无外部依赖）。
-用法: python3 scripts/demo_gif.py  →  输出 docs/demo/ghdeb-demo.gif
+"""生成 gh3deb 演示 GIF（终端动画，纯 Pillow 绘制，无外部依赖）。
+用法: python3 scripts/demo_gif.py  →  输出 docs/demo/gh3deb-demo.gif
 """
 from PIL import Image, ImageDraw, ImageFont
 
@@ -42,7 +42,7 @@ def draw_window(draw):
     draw.rectangle([0,0,W,HEAD_H], fill=BG_HEAD)
     for x,c in [(12,RED),(32,YLW),(52,GRN)]:
         draw.ellipse([x,8,x+13,21], fill=c)
-    draw.text((76,6),"ghdeb  —  from GitHub Releases to your system",font=FONT,fill=DIM)
+    draw.text((76,6),"gh3deb  —  from GitHub Releases to your system",font=FONT,fill=DIM)
 
 def ry(r): return PAD+HEAD_H+4+r*ROW_H
 def put(draw,r,text,color=TXT,font=FONT):
@@ -60,7 +60,7 @@ def main():
     ]
     outputs_update = [
         (0,"  checking 27 packages for latest versions ...",DIM),
-        (2,"  ✓ snapshot refreshed → /var/cache/ghdeb/cache.json",GREEN),
+        (2,"  ✓ snapshot refreshed → /var/cache/gh3deb/cache.json",GREEN),
     ]
     table = [
         (0,"  名称            仓库/URL             已装      最新      状态",PROMPT),
@@ -76,9 +76,9 @@ def main():
     # 构造时间轴
     TL = []   # (start_frame, cmd, outputs)
     f = 15
-    TL.append((f,"ghdeb install bat",outputs_install));  f += 28
-    TL.append((f,"ghdeb update",outputs_update));        f += 22
-    TL.append((f,"ghdeb list",table));                   f += 40
+    TL.append((f,"gh3deb install bat",outputs_install));  f += 28
+    TL.append((f,"gh3deb update",outputs_update));        f += 22
+    TL.append((f,"gh3deb list",table));                   f += 40
     TOTAL = f + 8
 
     frames=[]
@@ -87,7 +87,7 @@ def main():
         draw_window(draw)
         row=2
         # 标题两行
-        put(draw,row,"  ghdeb  ▸  one command for all your .deb packages",TITLE); row+=1
+        put(draw,row,"  gh3deb  ▸  one command for all your .deb packages",TITLE); row+=1
         put(draw,row,"  bat · fd · ripgrep · gh · rustdesk ...",DIM); row+=2
 
         # 每个时间轴步骤
@@ -113,9 +113,9 @@ def main():
             row += 1  # 空行
         frames.append(img)
 
-    frames[0].save("docs/demo/ghdeb-demo.gif",save_all=True,append_images=frames[1:],
+    frames[0].save("docs/demo/gh3deb-demo.gif",save_all=True,append_images=frames[1:],
                    duration=1000//fps,loop=0,optimize=True)
-    print(f"已生成 docs/demo/ghdeb-demo.gif: {len(frames)} 帧, {len(frames)/fps:.1f}s")
+    print(f"已生成 docs/demo/gh3deb-demo.gif: {len(frames)} 帧, {len(frames)/fps:.1f}s")
 
 if __name__=="__main__":
     main()

@@ -1,20 +1,20 @@
-.TH GHDEB 1 "2026-08-03" "ghdeb 0.7.51" "User Commands"
+.TH GH3DEB 1 "2026-08-03" "gh3deb 0.7.51" "User Commands"
 .SH NAME
-ghdeb \- Install .deb packages from GitHub Releases
+gh3deb \- Install .deb packages from GitHub Releases
 .SH SYNOPSIS
-.B ghdeb
+.B gh3deb
 .I command
 .RI [ arguments ]
 .SH DESCRIPTION
-.B ghdeb
+.B gh3deb
 manages .deb packages downloaded from GitHub Releases. It handles
 architecture detection, asset matching, downloading, and installation.
 .SH COMMANDS
 .SS install
-.B ghdeb install
+.B gh3deb install
 .IB owner / repo [ @tag ]
 .br
-.B ghdeb install
+.B gh3deb install
 .I shortname
 .PP
 Install or upgrade a package to the specified version. If no tag is given,
@@ -22,26 +22,66 @@ the latest stable release is used. Short names from the catalog are also
 supported (e.g.,
 .IR bat ,
 .IR fd ).
+.SS install\-url
+.B gh3deb install\-url
+.I url
+.RB [ \-\-pattern
+.IR placeholder ]
+.RB [ \-\-latest\-url
+.IR url ]
+.PP
+Install a .deb package from a direct HTTP/HTTPS URL. The file is downloaded to
+the cache directory, its architecture is verified against the running system
+(packages declaring
+.B all
+are accepted on any architecture), its SHA256 checksum is printed, and it is
+installed with
+.BR dpkg .
+.PP
+.RB \-\-pattern
+marks where the release number sits in the URL, e.g.
+.B \-\-pattern "{VERSION}"
+with
+.I https://example.com/pkg_{VERSION}_amd64.deb
+. The URL is stored as a template in the catalog so that
+.B gh3deb upgrade\-url
+can later recognise newer releases.
+.RB \-\-latest\-url
+points at an address returning the latest version number as plain text and is
+used as the primary version-discovery source.
+.SS upgrade\-url
+.B gh3deb upgrade\-url
+.I pkg
+.PP
+Check whether a package installed from a URL has a newer release available and
+install it. The installed version is read from dpkg; the latest version is
+discovered automatically, trying in order: the
+.B latest_url
+recorded in the catalog, the
+.B Packages
+index of the APT repository the URL belongs to, and the directory listing of
+the URL. Versions are compared with Debian version rules, so 1.0.10 is newer
+than 1.0.9.
 .SS upgrade
-.B ghdeb upgrade
+.B gh3deb upgrade
 .RI [ owner/repo ]
 .PP
 Upgrade managed packages. If no package is specified, all managed packages
 are upgraded. Automatically scans for orphan packages before upgrading.
 .SS reinstall
-.B ghdeb reinstall
+.B gh3deb reinstall
 .I pkg
 .PP
 Force reinstall a package by downloading and installing the latest release
 again. The history entry is marked as a reinstall.
 .SS search
-.B ghdeb search
+.B gh3deb search
 .I pattern
 .PP
 Search the package catalog by name, pretty name, or summary. Supports
 regular expressions.
 .SS update
-.B ghdeb update
+.B gh3deb update
 .RB [ \-\-verbose ]
 .PP
 With
@@ -55,19 +95,19 @@ Similar to
 . Queries the latest version from GitHub and the locally installed version for
 each catalog entry, determines whether it is upgradeable, validates and removes
 catalog entries without a .deb package for the current architecture, and writes
-the results to a single system cache file (/var/cache/ghdeb/cache.json). Like
+the results to a single system cache file (/var/cache/gh3deb/cache.json). Like
 .B apt update
 , this writes to the root-owned system cache and may prompt for
 .BR sudo .
 After this,
-.B ghdeb list
+.B gh3deb list
 reads only that snapshot and does not query the network.
 .SS list
-.B ghdeb list
+.B gh3deb list
 .RB [ \-\-json ]
 .PP
 List all catalog entries, reading only the local snapshot produced by
-.B ghdeb update
+.B gh3deb update
 without hitting the network. Shows short name, repo, installed version, and the
 latest version. Entries whose installed version is older than the latest are
 flagged as upgradeable. Version columns show "-" when update has not been run.
@@ -76,26 +116,26 @@ flagged as upgradeable. Version columns show "-" when update has not been run.
 Output the list as JSON.
 
 .SS catalog
-.B ghdeb catalog
+.B gh3deb catalog
 .I subcommand
 .PP
 Manage the package catalog. The catalog maps short names to GitHub
 repositories (or direct .deb URLs) and is used for short-name installs.
 .RS
-.B ghdeb list
+.B gh3deb list
 List all catalog entries.
 .TP
-.B ghdeb catalog show
+.B gh3deb catalog show
 .I name
 Show detailed information about a catalog entry.
 .TP
-.B ghdeb catalog search
+.B gh3deb catalog search
 .I pattern
 Search the catalog (same as the top-level
 .B search
 command).
 .TP
-.B ghdeb catalog add
+.B gh3deb catalog add
 .I name
 .B \-\-repo
 .I owner/repo
@@ -110,7 +150,7 @@ command).
 .RB [ \-\-gpg-key
 .I url ]
 Add an entry to the system catalog
-.RI ( /etc/ghdeb/catalog.toml ).
+.RI ( /etc/gh3deb/catalog.toml ).
 At least one of
 .B \-\-repo
 or
@@ -122,18 +162,18 @@ is given, the package can be installed from a direct .deb download URL
 .B \-\-gpg-key
 option specifies a URL to a GPG public key for signature verification.
 .TP
-.B ghdeb catalog delete
+.B gh3deb catalog delete
 .I name
 Remove an entry from the system catalog.
 .TP
 .TP
-.B ghdeb catalog modify
+.B gh3deb catalog modify
 .I name
 .B \-\-repo
 .I owner/repo
 Modify the repository associated with an existing system catalog entry.
 .TP
-.B ghdeb catalog validate
+.B gh3deb catalog validate
 .RB [ name ]
 .RB [ \-\-all ]
 Validate catalog entries and remove those that provide no .deb for the
@@ -141,7 +181,7 @@ current architecture. Without arguments, validate all entries; with a
 name, validate only that entry.
 .RE
 .SS show / info
-.B ghdeb show
+.B gh3deb show
 .I pkg
 .PP
 Show the latest release information for a package, including matched
@@ -150,35 +190,35 @@ download assets for the current architecture.
 is an alias for
 .BR show .
 .SS history
-.B ghdeb history
+.B gh3deb history
 .IB owner / repo
 .PP
 Show the complete operation history (install, upgrade, purge) for a package.
 .SS purge
-.B ghdeb purge
+.B gh3deb purge
 .I pkg
 .PP
 Uninstall a package using
 .B apt-get purge
 and clean up dependencies with
 .BR autoremove .
-The ghdeb management record is also removed.
+The gh3deb management record is also removed.
 .SS clean
-.B ghdeb clean
+.B gh3deb clean
 .RB [ \-\-dry\-run ]
 .PP
 Remove cached .deb files from
-.BR /var/cache/ghdeb/ .
+.BR /var/cache/gh3deb/ .
 Use
 .B \-\-dry\-run
 to preview what would be deleted without actually removing files.
 .SS version
-.B ghdeb version
+.B gh3deb version
 .PP
-Print the ghdeb version.
+Print the gh3deb version.
 .SH CATALOG
 The package catalog is stored in TOML format at the system path
-.B /etc/ghdeb/catalog.toml
+.B /etc/gh3deb/catalog.toml
 and ships with a curated list of known GitHub .deb packages.
 .PP
 Catalog entry format:
@@ -206,19 +246,19 @@ URL placeholders:
 .SH GPG VERIFICATION
 When a catalog entry includes a
 .B gpg_key
-field, ghdeb will attempt to verify the .deb package signature after
+field, gh3deb will attempt to verify the .deb package signature after
 download using the specified GPG public key. If verification fails, the
 installation is aborted.
 .SH CACHE
-.B ghdeb
+.B gh3deb
 caches each catalog package's state (installed, installed version, GitHub
 latest version, upgradeable) in a single flattened
-.B /var/cache/ghdeb/cache.json
+.B /var/cache/gh3deb/cache.json
 with a 24-hour TTL. Downloaded .deb files are cached in
-.BR /var/cache/ghdeb/ .
+.BR /var/cache/gh3deb/ .
 .SH STATE
 Managed package records are stored in
-.BR /var/cache/ghdeb/history.json .
+.BR /var/cache/gh3deb/history.json .
 .SH LOCALE
 Output language is determined by the
 .B LANG
@@ -226,17 +266,17 @@ environment variable. Chinese (zh_*) produces Chinese output; all other
 locales produce English output.
 .SH FILES
 .TP
-.B /etc/ghdeb/catalog.toml
+.B /etc/gh3deb/catalog.toml
 System package catalog (curated list of known GitHub .deb packages).
 .TP
-.B /var/cache/ghdeb/cache.json
+.B /var/cache/gh3deb/cache.json
 Unified flattened cache: one record per catalog package (installed state,
 installed/latest versions, upgradeable; 24h TTL).
 .TP
-.B /var/cache/ghdeb/*.deb
+.B /var/cache/gh3deb/*.deb
 Downloaded .deb package cache.
 .TP
-.B /var/cache/ghdeb/history.json
+.B /var/cache/gh3deb/history.json
 Managed package state records.
 .SH EXIT STATUS
 .TP
@@ -247,48 +287,58 @@ Success.
 Error (invalid arguments, network failure, install failure, etc.).
 .SH EXAMPLES
 .TP
-.B ghdeb install bat
+.B gh3deb install bat
 Install bat using its catalog short name.
 .TP
-.B ghdeb install LeisureLinux/ghdeb
-Install the latest version of ghdeb.
+.B gh3deb install LeisureLinux/gh3deb
+Install the latest version of gh3deb.
 .TP
-.B ghdeb install LeisureLinux/ghdeb@v0.7.51
-Install a specific version of ghdeb.
+.B gh3deb install LeisureLinux/gh3deb@v0.7.51
+Install a specific version of gh3deb.
 .TP
-.B ghdeb update
+.B gh3deb install\-url https://repo.protonvpn.com/debian/dists/stable/main/binary\-all/protonvpn\-stable\-release_1.0.10_all.deb
+Install a .deb package straight from a URL.
+.TP
+.B gh3deb install\-url https://example.com/pkg_{VERSION}_amd64.deb \-\-pattern {VERSION}
+Install from a URL and remember where the release number sits, so newer releases
+can be recognised later.
+.TP
+.B gh3deb upgrade\-url protonvpn\-stable\-release
+Check for and install a newer release of a package installed from a URL.
+.TP
+.B gh3deb update
 Refresh latest/installed version info into local snapshot.
 .TP
-.B ghdeb upgrade
+.B gh3deb upgrade
 Upgrade all managed packages.
 .TP
-.B ghdeb search monitor
+.B gh3deb search monitor
 Search the catalog for packages matching "monitor".
 .TP
-.B ghdeb list
+.B gh3deb list
 List all catalog entries.
 .TP
-.B ghdeb catalog add myapp \-\-repo user/myapp \-\-summary "My app"
+.B gh3deb catalog add myapp \-\-repo user/myapp \-\-summary "My app"
 Add a custom entry to the system catalog.
 .TP
-.B ghdeb catalog add myapp \-\-url "https://example.com/myapp_{version}_{arch}.deb"
+.B gh3deb catalog add myapp \-\-url "https://example.com/myapp_{version}_{arch}.deb"
 Add a non-GitHub source to the catalog.
 .TP
-.B ghdeb catalog delete myapp
+.B gh3deb catalog delete myapp
 Remove a custom entry from the system catalog.
 .TP
-.B ghdeb clean \-\-dry\-run
+.B gh3deb clean \-\-dry\-run
 Preview cached files that would be cleaned.
 .TP
-.B ghdeb purge rustdesk
+.B gh3deb purge rustdesk
 Uninstall rustdesk and clean up.
 .SH SHELL COMPLETION
-.B ghdeb
+.B gh3deb
 provides shell completion scripts for bash, zsh, and fish. After installation,
 completions are automatically available for new shells. For existing shells:
 .PP
 .B bash:
-source /usr/share/bash-completion/completions/ghdeb
+source /usr/share/bash-completion/completions/gh3deb
 .br
 or restart your shell.
 .PP
@@ -296,15 +346,15 @@ or restart your shell.
 run
 .I compinit
 or restart your shell. Completions are installed to
-.IR /usr/share/zsh/site-functions/_ghdeb .
+.IR /usr/share/zsh/site-functions/_gh3deb .
 .PP
 .B fish:
 Completions are installed to
-.IR /usr/share/fish/vendor_completions.d/ghdeb.fish .
+.IR /usr/share/fish/vendor_completions.d/gh3deb.fish .
 .SH SEE ALSO
 .BR dpkg (1),
 .BR apt (8)
 .SH AUTHOR
 Written by LeisureLinux.
 .SH "REPORTING BUGS"
-Report issues at <https://github.com/LeisureLinux/ghdeb/issues>
+Report issues at <https://github.com/LeisureLinux/gh3deb/issues>

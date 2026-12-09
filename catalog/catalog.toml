@@ -1,11 +1,11 @@
-# ghdeb 包目录 (Known Packages Catalog): /etc/ghdeb/catalog.toml
+# gh3deb 包目录 (Known Packages Catalog): /etc/gh3deb/catalog.toml
 # 格式：[短名称] + repo / pretty_name / website / summary
 #
 
-[ghdeb]
-repo = "LeisureLinux/ghdeb"
-pretty_name = "ghdeb"
-website = "https://github.com/LeisureLinux/ghdeb"
+[gh3deb]
+repo = "LeisureLinux/gh3deb"
+pretty_name = "gh3deb"
+website = "https://github.com/LeisureLinux/gh3deb"
 summary = "管理从 GitHub Releases 下载的 .deb 包"
 #
 

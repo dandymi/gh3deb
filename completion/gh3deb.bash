@@ -1,10 +1,10 @@
-# ghdeb bash completion
-# 安装: source /usr/share/bash-completion/completions/ghdeb
-# 或添加到 ~/.bashrc: source /usr/share/bash-completion/completions/ghdeb
+# gh3deb bash completion
+# 安装: source /usr/share/bash-completion/completions/gh3deb
+# 或添加到 ~/.bashrc: source /usr/share/bash-completion/completions/gh3deb
 
-_ghdeb_get_packages() {
-    # 获取已管理的包列表（从 /var/cache/ghdeb/installed.json）
-    local state_file="/var/cache/ghdeb/installed.json"
+_gh3deb_get_packages() {
+    # 获取已管理的包列表（从 /var/cache/gh3deb/installed.json）
+    local state_file="/var/cache/gh3deb/installed.json"
     if [ -f "$state_file" ]; then
         python3 -c "
 import json, sys
@@ -19,19 +19,19 @@ except:
     fi
 }
 
-_ghdeb_get_catalog_names() {
-    # 获取 catalog 中的短名称（从 /etc/ghdeb/catalog.toml）
-    local catalog_file="/etc/ghdeb/catalog.toml"
+_gh3deb_get_catalog_names() {
+    # 获取 catalog 中的短名称（从 /etc/gh3deb/catalog.toml）
+    local catalog_file="/etc/gh3deb/catalog.toml"
     [ -f "$catalog_file" ] && grep '^\[' "$catalog_file" | sed 's/^\[//;s/\]$//' | sort -u
 }
 
-_ghdeb() {
+_gh3deb() {
     local cur prev commands
     COMPREPLY=()
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
     
-    commands="install update upgrade reinstall scan search list ls catalog show info history purge clean test-homepage version help"
+    commands="install install-url upgrade upgrade-url update reinstall scan search list ls catalog show info history purge clean test-homepage version help"
     
     # 第一个参数：补全顶级子命令
     if [ $COMP_CWORD -eq 1 ]; then
@@ -43,12 +43,21 @@ _ghdeb() {
     case "${COMP_WORDS[1]}" in
         install|show|info)
             local names pkgs
-            names=$(_ghdeb_get_catalog_names)
-            pkgs=$(_ghdeb_get_packages)
+            names=$(_gh3deb_get_catalog_names)
+            pkgs=$(_gh3deb_get_packages)
             COMPREPLY=( $(compgen -W "$names $pkgs" -- "$cur") )
             ;;
+        install-url)
+            # 补全选项：版本占位符与最新版本地址
+            COMPREPLY=( $(compgen -W "--pattern --latest-url" -- "$cur") )
+            ;;
+        upgrade-url)
+            local names
+            names=$(_gh3deb_get_catalog_names)
+            COMPREPLY=( $(compgen -W "$names" -- "$cur") )
+            ;;
         upgrade|reinstall|history|purge)
-            COMPREPLY=( $(compgen -W "$(_ghdeb_get_packages)" -- "$cur") )
+            COMPREPLY=( $(compgen -W "$(_gh3deb_get_packages)" -- "$cur") )
             ;;
         scan)
             COMPREPLY=( $(compgen -W "--deep" -- "$cur") )
@@ -76,7 +85,7 @@ _ghdeb() {
             case "${COMP_WORDS[2]}" in
                 show|delete|validate|modify)
                     local names
-                    names=$(_ghdeb_get_catalog_names)
+                    names=$(_gh3deb_get_catalog_names)
                     COMPREPLY=( $(compgen -W "$names" -- "$cur") )
                     ;;
                 modify)
@@ -105,4 +114,4 @@ _ghdeb() {
     return 0
 }
 
-complete -F _ghdeb ghdeb
+complete -F _gh3deb gh3deb

@@ -1,20 +1,20 @@
 #!/bin/bash
 set -e
 
-# ghdeb postrm - 在包被移除之后执行
+# gh3deb postrm - 在包被移除之后执行
 # $1 = remove / purge / abort-remove / abort-install / upgrade
 
 case "$1" in
     purge)
         # purge 时彻底清理数据
-        rm -rf /var/cache/ghdeb
-        rm -rf /etc/ghdeb
-        rm -rf /usr/share/ghdeb
+        rm -rf /var/cache/gh3deb
+        rm -rf /etc/gh3deb
+        rm -rf /usr/share/gh3deb
         ;;
     remove)
-        # remove 时只清理 hook 和 ghdeb 安装目录，保留用户数据
-        rm -rf /usr/share/ghdeb
-        # 保留 /var/cache/ghdeb（状态数据）和 /etc/ghdeb（配置）
+        # remove 时只清理 hook 和 gh3deb 安装目录，保留用户数据
+        rm -rf /usr/share/gh3deb
+        # 保留 /var/cache/gh3deb（状态数据）和 /etc/gh3deb（配置）
         ;;
 esac
 

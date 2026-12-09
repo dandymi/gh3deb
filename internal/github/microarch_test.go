@@ -3,7 +3,7 @@ package github
 import (
 	"testing"
 
-	"github.com/leisurelinux/ghdeb/internal/deb"
+	"github.com/leisurelinux/gh3deb/internal/deb"
 )
 
 // TestDaeMicroArchSelection 验证 dae 多指令集版本能按 CPU 微架构选中最合适的 .deb

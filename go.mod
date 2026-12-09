@@ -1,4 +1,4 @@
-module github.com/leisurelinux/ghdeb
+module github.com/leisurelinux/gh3deb
 
 go 1.24.4
 

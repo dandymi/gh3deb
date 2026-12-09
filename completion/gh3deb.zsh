@@ -1,9 +1,9 @@
-#compdef ghdeb
-# ghdeb zsh completion
-# 安装: 复制到 /usr/share/zsh/site-functions/_ghdeb 或 ~/.zsh/completions/_ghdeb
+#compdef gh3deb
+# gh3deb zsh completion
+# 安装: 复制到 /usr/share/zsh/site-functions/_gh3deb 或 ~/.zsh/completions/_gh3deb
 
-_ghdeb_get_packages() {
-    local state_file="/var/cache/ghdeb/installed.json"
+_gh3deb_get_packages() {
+    local state_file="/var/cache/gh3deb/installed.json"
     if [[ -f "$state_file" ]]; then
         python3 -c "
 import json, sys
@@ -18,19 +18,21 @@ except:
     fi
 }
 
-_ghdeb_get_catalog_names() {
-    local catalog_file="/etc/ghdeb/catalog.toml"
+_gh3deb_get_catalog_names() {
+    local catalog_file="/etc/gh3deb/catalog.toml"
     if [[ -f "$catalog_file" ]]; then
         grep '^\[' "$catalog_file" | sed 's/^\[//;s/\]$//'
     fi
 }
 
-_ghdeb() {
+_gh3deb() {
     local -a commands
     commands=(
         'install:Install or upgrade a package'
+        'install-url:Install a .deb package from a direct URL'
         'update:Refresh version info to local snapshot'
         'upgrade:Upgrade managed packages'
+        'upgrade-url:Upgrade a package installed from a URL'
         'reinstall:Force reinstall a package'
         'scan:Scan system for GitHub orphan packages'
         'search:Search in package catalog'
@@ -42,7 +44,7 @@ _ghdeb() {
         'purge:Uninstall and purge config'
         'clean:Clean .deb cache'
         'test-homepage:Test homepage for GitHub links'
-        'version:Show ghdeb version'
+        'version:Show gh3deb version'
         'help:Show help message'
     )
 
@@ -52,19 +54,29 @@ _ghdeb() {
 
     case $state in
         command)
-            _describe -t commands 'ghdeb command' commands
+            _describe -t commands 'gh3deb command' commands
             ;;
         args)
             case $words[1] in
                 install|show|info)
                     local -a names packages
-                    names=(${(f)"$(_ghdeb_get_catalog_names)"})
-                    packages=(${(f)"$(_ghdeb_get_packages)"})
+                    names=(${(f)"$(_gh3deb_get_catalog_names)"})
+                    packages=(${(f)"$(_gh3deb_get_packages)"})
                     _describe -t names 'package' names packages
+                    ;;
+                install-url)
+                    _arguments \
+                        '--pattern[Version placeholder in the URL]:placeholder:' \
+                        '--latest-url[URL returning the latest version number]:url:'
+                    ;;
+                upgrade-url)
+                    local -a names
+                    names=(${(f)"$(_gh3deb_get_catalog_names)"})
+                    _describe -t names 'package' names
                     ;;
                 upgrade|reinstall|history|purge)
                     local -a packages
-                    packages=(${(f)"$(_ghdeb_get_packages)"})
+                    packages=(${(f)"$(_gh3deb_get_packages)"})
                     _describe -t packages 'package' packages
                     ;;
                 scan)
@@ -88,7 +100,7 @@ _ghdeb() {
                         case $words[2] in
                             show|delete|validate|modify)
                                 local -a names
-                                names=(${(f)"$(_ghdeb_get_catalog_names)"})
+                                names=(${(f)"$(_gh3deb_get_catalog_names)"})
                                 _describe -t names 'name' names
                                 ;;
                             modify)
@@ -122,4 +134,4 @@ _ghdeb() {
     esac
 }
 
-_ghdeb "$@"
+_gh3deb "$@"

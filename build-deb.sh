@@ -42,10 +42,10 @@ REST="${SPEC#*|}"
 GOARM="${REST%%|*}"
 TARGET_ARCH="${REST#*|}"
 
-PKG_NAME="ghdeb_${VERSION}_${TARGET_ARCH}"
+PKG_NAME="gh3deb_${VERSION}_${TARGET_ARCH}"
 PKG_DIR="dist/${PKG_NAME}"
 
-echo "🔨 构建 ghdeb .deb 包 [${TARGET_ARCH}] (GOARCH=${GOARCH}${GOARM:+ GOARM=${GOARM}})..."
+echo "🔨 构建 gh3deb .deb 包 [${TARGET_ARCH}] (GOARCH=${GOARCH}${GOARM:+ GOARM=${GOARM}})..."
 
 # 清理旧的构建
 rm -rf "dist/${PKG_NAME}"
@@ -57,53 +57,53 @@ if [[ -n "$GOARM" ]]; then
     ENV_GOARM=(GOARM="$GOARM")
 fi
 env GOOS=linux GOARCH="$GOARCH" "${ENV_GOARM[@]}" \
-    go build -ldflags="-s -w -X main.version=${VERSION}" -o dist/ghdeb ./cmd/ghdeb/
+    go build -ldflags="-s -w -X main.version=${VERSION}" -o dist/gh3deb ./cmd/gh3deb/
 
 # 创建包目录结构
 echo "📁 创建包目录结构..."
 mkdir -p ${PKG_DIR}/DEBIAN
 mkdir -p ${PKG_DIR}/usr/bin
-mkdir -p ${PKG_DIR}/etc/ghdeb
+mkdir -p ${PKG_DIR}/etc/gh3deb
 mkdir -p ${PKG_DIR}/usr/share/man/man1
 mkdir -p ${PKG_DIR}/usr/share/man/zh_CN/man1
 mkdir -p ${PKG_DIR}/usr/share/bash-completion/completions
 mkdir -p ${PKG_DIR}/usr/share/zsh/site-functions
 mkdir -p ${PKG_DIR}/usr/share/fish/vendor_completions.d
-mkdir -p ${PKG_DIR}/usr/share/ghdeb/hooks
+mkdir -p ${PKG_DIR}/usr/share/gh3deb/hooks
 
 # 复制二进制
-cp dist/ghdeb ${PKG_DIR}/usr/bin/ghdeb
-chmod 755 ${PKG_DIR}/usr/bin/ghdeb
+cp dist/gh3deb ${PKG_DIR}/usr/bin/gh3deb
+chmod 755 ${PKG_DIR}/usr/bin/gh3deb
 
 # 英文版 man（默认）
-cp man/en_US/ghdeb.1 ${PKG_DIR}/usr/share/man/man1/ghdeb.1
-chmod 644 ${PKG_DIR}/usr/share/man/man1/ghdeb.1
+cp man/en_US/gh3deb.1 ${PKG_DIR}/usr/share/man/man1/gh3deb.1
+chmod 644 ${PKG_DIR}/usr/share/man/man1/gh3deb.1
 
 # 中文版 man
-cp man/zh_CN/ghdeb.1 ${PKG_DIR}/usr/share/man/zh_CN/man1/ghdeb.1
-chmod 644 ${PKG_DIR}/usr/share/man/zh_CN/man1/ghdeb.1
+cp man/zh_CN/gh3deb.1 ${PKG_DIR}/usr/share/man/zh_CN/man1/gh3deb.1
+chmod 644 ${PKG_DIR}/usr/share/man/zh_CN/man1/gh3deb.1
 
 # bash 补全
-cp completion/ghdeb.bash ${PKG_DIR}/usr/share/bash-completion/completions/ghdeb
-chmod 644 ${PKG_DIR}/usr/share/bash-completion/completions/ghdeb
+cp completion/gh3deb.bash ${PKG_DIR}/usr/share/bash-completion/completions/gh3deb
+chmod 644 ${PKG_DIR}/usr/share/bash-completion/completions/gh3deb
 
 # zsh 补全
-cp completion/ghdeb.zsh ${PKG_DIR}/usr/share/zsh/site-functions/_ghdeb
-chmod 644 ${PKG_DIR}/usr/share/zsh/site-functions/_ghdeb
+cp completion/gh3deb.zsh ${PKG_DIR}/usr/share/zsh/site-functions/_gh3deb
+chmod 644 ${PKG_DIR}/usr/share/zsh/site-functions/_gh3deb
 
 # fish 补全
-cp completion/ghdeb.fish ${PKG_DIR}/usr/share/fish/vendor_completions.d/_ghdeb
-chmod 644 ${PKG_DIR}/usr/share/fish/vendor_completions.d/_ghdeb
+cp completion/gh3deb.fish ${PKG_DIR}/usr/share/fish/vendor_completions.d/_gh3deb
+chmod 644 ${PKG_DIR}/usr/share/fish/vendor_completions.d/_gh3deb
 
 # 安装 curated catalog.toml（直接随包分发，不再扫描 OS 已装包）
-cp catalog/catalog.toml ${PKG_DIR}/etc/ghdeb/catalog.toml
-chmod 644 ${PKG_DIR}/etc/ghdeb/catalog.toml
+cp catalog/catalog.toml ${PKG_DIR}/etc/gh3deb/catalog.toml
+chmod 644 ${PKG_DIR}/etc/gh3deb/catalog.toml
 
 # 安装 dpkg hook 脚本
-cp debian/hooks_template/remove-monitor.sh ${PKG_DIR}/usr/share/ghdeb/hooks/remove-monitor.sh
-chmod 755 ${PKG_DIR}/usr/share/ghdeb/hooks/remove-monitor.sh
-cp debian/hooks_template/refresh-installed-cache.sh ${PKG_DIR}/usr/share/ghdeb/hooks/refresh-installed-cache.sh
-chmod 755 ${PKG_DIR}/usr/share/ghdeb/hooks/refresh-installed-cache.sh
+cp debian/hooks_template/remove-monitor.sh ${PKG_DIR}/usr/share/gh3deb/hooks/remove-monitor.sh
+chmod 755 ${PKG_DIR}/usr/share/gh3deb/hooks/remove-monitor.sh
+cp debian/hooks_template/refresh-installed-cache.sh ${PKG_DIR}/usr/share/gh3deb/hooks/refresh-installed-cache.sh
+chmod 755 ${PKG_DIR}/usr/share/gh3deb/hooks/refresh-installed-cache.sh
 
 # 生成控制文件（替换 Version 与 Architecture 字段）
 sed -e "s/^Version:.*/Version: ${VERSION}/" -e "s/^Architecture:.*/Architecture: ${TARGET_ARCH}/" debian/control > ${PKG_DIR}/DEBIAN/control
@@ -117,7 +117,7 @@ cp debian/postrm ${PKG_DIR}/DEBIAN/postrm
 chmod 755 ${PKG_DIR}/DEBIAN/postrm
 
 # catalog.toml 随包安装，作为 conffile 登记
-printf '/etc/ghdeb/catalog.toml\n' > ${PKG_DIR}/DEBIAN/conffiles
+printf '/etc/gh3deb/catalog.toml\n' > ${PKG_DIR}/DEBIAN/conffiles
 
 # 统一修正所有目录权限为 755（避免 umask 导致 775）
 find ${PKG_DIR} -type d -exec chmod 755 {} +

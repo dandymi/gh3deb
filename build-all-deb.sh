@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-echo "🔨 构建所有架构的 ghdeb .deb 包..."
+echo "🔨 构建所有架构的 gh3deb .deb 包..."
 echo ""
 
 # 目标架构：amd64 + 新增的 arm64 / armhf / loong64 / riscv64
@@ -22,7 +22,7 @@ done
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
 echo "📦 构建结果:"
-ls -lh dist/ghdeb_*_*.deb 2>/dev/null || echo "   (无)"
+ls -lh dist/gh3deb_*_*.deb 2>/dev/null || echo "   (无)"
 echo ""
 
 if [[ ${#FAILED[@]} -gt 0 ]]; then

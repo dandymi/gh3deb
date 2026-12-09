@@ -19,7 +19,7 @@ func configPath() string {
 		home, _ := os.UserHomeDir()
 		dir = filepath.Join(home, ".config")
 	}
-	return filepath.Join(dir, "ghdeb", "config.json")
+	return filepath.Join(dir, "gh3deb", "config.json")
 }
 
 // Load 加载配置

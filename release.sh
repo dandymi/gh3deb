@@ -13,7 +13,7 @@ TAG="v${VERSION}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR"
 
-echo "🚀 ghdeb 发版 v${VERSION}（tag: ${TAG}）"
+echo "🚀 gh3deb 发版 v${VERSION}（tag: ${TAG}）"
 echo ""
 
 # 1. 构建全部架构
@@ -21,7 +21,7 @@ echo "🔨 构建 5 个架构..."
 bash build-all-deb.sh
 
 # 2. 收集产物
-DEBS=(dist/ghdeb_${VERSION}_*.deb)
+DEBS=(dist/gh3deb_${VERSION}_*.deb)
 echo ""
 echo "📦 产物:"
 for d in "${DEBS[@]}"; do
@@ -31,7 +31,7 @@ done
 # 3. 生成 SHA256SUMS（内容路径去掉 dist/ 前缀）
 echo ""
 echo "🔐 生成 SHA256SUMS..."
-( cd dist && sha256sum ghdeb_${VERSION}_*.deb ) | tee dist/SHA256SUMS
+( cd dist && sha256sum gh3deb_${VERSION}_*.deb ) | tee dist/SHA256SUMS
 
 # 4. 生成 release notes（自上个 tag 以来的提交）
 echo ""
@@ -40,7 +40,7 @@ PREV_TAG="$(git describe --abbrev=0 --tags "${TAG}" 2>/dev/null || git tag --sor
 NOTES="dist/release-notes-${VERSION}.md"
 
 {
-    echo "## ghdeb v${VERSION}"
+    echo "## gh3deb v${VERSION}"
     echo ""
     echo "支持 5 种架构的 Debian/Ubuntu 安装包："
     echo ""
@@ -68,13 +68,13 @@ echo "  - 已写入 $NOTES"
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 CMD=(gh release create "${TAG}" "${DEBS[@]}" dist/SHA256SUMS \
-    --title "ghdeb v${VERSION}" \
+    --title "gh3deb v${VERSION}" \
     --notes-file "$NOTES")
 
 if [[ "$PUSH" == "1" ]]; then
     echo "🚀 执行 gh release create ..."
     "${CMD[@]}"
-    echo "✅ 发布完成: https://github.com/LeisureLinux/ghdeb/releases/tag/${TAG}"
+    echo "✅ 发布完成: https://github.com/LeisureLinux/gh3deb/releases/tag/${TAG}"
 else
     echo "预览模式（未推送）。执行以下命令即可发布："
     echo ""

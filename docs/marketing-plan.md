@@ -1,4 +1,4 @@
-# ghdeb 宣传计划（2026-08）
+# gh3deb 宣传计划（2026-08）
 
 > 现状基线（2026-08-03）：创建 2 天，**5 ⭐ / 1 🍴 / 0 订阅**
 > 定位：面向 Linux 开发者的 .deb 一键安装工具（"GitHub 版 apt"）
@@ -18,7 +18,7 @@
 > **"一个命令装齐 GitHub 上的 .deb，再也不用手动 wget + dpkg。"**
 
 三个传播卖点：
-1. **对比痛点**：bat/fd/ripgrep/gh 都要手动下载安装 → ghdeb 一条命令
+1. **对比痛点**：bat/fd/ripgrep/gh 都要手动下载安装 → gh3deb 一条命令
 2. **零配置 + 多架构**：开箱即用，支持 amd64/arm64/armhf/loong64/riscv64
 3. **安全**：无 PPA、无第三方源，直接来自官方 GitHub Release，校验 .deb
 
@@ -28,7 +28,7 @@
 - **技术博客 2-3 篇**（知乎/掘金/CSDN/个人博客，先发平台再引流 GitHub）：
   - 篇1：《我写了个 "GitHub 版 apt"，一条命令装完所有 .deb》
   - 篇2：《为什么 Debian 用户装软件这么痛苦，以及我的解法》
-  - 篇3：《5 种架构交叉编译 + 自动识别 .deb，ghdeb 设计笔记》
+  - 篇3：《5 种架构交叉编译 + 自动识别 .deb，gh3deb 设计笔记》
 - **1 分钟演示 GIF**：终端录屏 install → update → list，放 README 顶部
 - **中文内容发布到**：微信公众号（可用 gzh-design 技能排）、知乎、掘金、CSDN、V2EX、Linux 中国
 - **英文内容发布到**：dev.to、Hacker News（Show HN）、Reddit r/linux r/debian、lobste.rs
@@ -101,7 +101,7 @@
 ```markdown
 ## ☕ Support / 打赏支持
 
-觉得 ghdeb 有用？请我喝杯咖啡～
+觉得 gh3deb 有用？请我喝杯咖啡～
 
 | 微信 | 支付宝 |
 |------|--------|

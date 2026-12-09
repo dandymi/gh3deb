@@ -1,7 +1,7 @@
-// Package state 统一缓存：单文件 /var/cache/ghdeb/cache.json
+// Package state 统一缓存：单文件 /var/cache/gh3deb/cache.json
 // 扁平化结构：仅一个 packages 段，从 catalog.toml 枚举，
 // 每条记录聚合该包的全部展示/查询信息（已装、版本、可升级等）。
-// ghdeb update 只读写这一个文件；apt 钩子也直接更新它。
+// gh3deb update 只读写这一个文件；apt 钩子也直接更新它。
 package state
 
 import (
@@ -17,12 +17,12 @@ import (
 const cacheTTL = 24 * time.Hour
 
 // CacheDir 返回系统级缓存目录（root 写，其他只读）
-// 可用环境变量 GHDEB_CACHE_DIR 覆盖（主要用于隔离测试）
+// 可用环境变量 GH3DEB_CACHE_DIR 覆盖（主要用于隔离测试）
 func CacheDir() string {
-	if d := os.Getenv("GHDEB_CACHE_DIR"); d != "" {
+	if d := os.Getenv("GH3DEB_CACHE_DIR"); d != "" {
 		return d
 	}
-	return "/var/cache/ghdeb"
+	return "/var/cache/gh3deb"
 }
 
 // CachePath 返回统一缓存文件路径

@@ -26,7 +26,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/leisurelinux/ghdeb/internal/i18n"
+	"github.com/leisurelinux/gh3deb/internal/i18n"
 )
 
 // 下载配置

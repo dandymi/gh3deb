@@ -56,7 +56,7 @@ type State struct {
 
 // defaultStatePath 默认状态文件路径
 func defaultStatePath() string {
-	return "/var/cache/ghdeb/history.json"
+	return "/var/cache/gh3deb/history.json"
 }
 
 // Load 从磁盘加载状态
@@ -89,7 +89,7 @@ func (s *State) Save() error {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		// MkdirAll 失败，尝试 sudo
 		if err := sudoMkdirAll(dir); err != nil {
-			return fmt.Errorf("创建目录失败（可能需要 sudo ghdeb）: %w", err)
+			return fmt.Errorf("创建目录失败（可能需要 sudo gh3deb）: %w", err)
 		}
 	}
 	data, err := json.MarshalIndent(s, "", "  ")
@@ -195,8 +195,8 @@ func (s *State) MarkRemoved(repo string) {
 	})
 }
 
-// RecordPurge 当包从未被 ghdeb 管理（如 apt 直接安装）但被 ghdeb purge 时，
-// 创建一条仅含 remove 历史的管理记录，便于 ghdeb history 查询到「已删除」。
+// RecordPurge 当包从未被 gh3deb 管理（如 apt 直接安装）但被 gh3deb purge 时，
+// 创建一条仅含 remove 历史的管理记录，便于 gh3deb history 查询到「已删除」。
 func (s *State) RecordPurge(repo, owner, repoName, pkgName, version string) {
 	now := time.Now().Format(time.RFC3339)
 	rec := s.Packages[repo]

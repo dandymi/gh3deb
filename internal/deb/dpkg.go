@@ -23,7 +23,7 @@ const infoListDir = "/var/lib/dpkg/info"
 // 相比逐个 dpkg-query，只读一次状态库，更快速；status 必须为 "installed" 才计入
 // （避免 fd 这类 "install ok not-installed" 的残留条目被误判为已装）。
 func ScanInstalledDpkg() map[string]*DpkgPkg {
-	path := os.Getenv("GHDEB_DPKG_STATUS")
+	path := os.Getenv("GH3DEB_DPKG_STATUS")
 	if path == "" {
 		path = defaultDpkgStatusFile
 	}
@@ -70,7 +70,7 @@ func ScanInstalledDpkg() map[string]*DpkgPkg {
 
 // CandidatePkgNames 返回一个目录条目可能的 dpkg 包名候选列表（去重）：
 // 优先用 catalog 短名（如 du-dust），其次用仓库最后一段（如 dust），
-// 逐个匹配系统已装包即可覆盖绝大多数 ghdeb 包。
+// 逐个匹配系统已装包即可覆盖绝大多数 gh3deb 包。
 func CandidatePkgNames(name, repo string) []string {
 	seen := make(map[string]bool)
 	out := make([]string, 0, 2)
@@ -93,7 +93,7 @@ func CandidatePkgNames(name, repo string) []string {
 // InstallTimeOf 返回某 dpkg 包的大致安装时间（RFC3339），
 // 取自 /var/lib/dpkg/info/<pkg>.list 文件的 mtime；文件缺失返回空串。
 func InstallTimeOf(pkgName string) string {
-	infoDir := os.Getenv("GHDEB_DPKG_INFO")
+	infoDir := os.Getenv("GH3DEB_DPKG_INFO")
 	if infoDir == "" {
 		infoDir = infoListDir
 	}

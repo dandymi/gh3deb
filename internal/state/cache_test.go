@@ -9,7 +9,7 @@ import (
 // TestFlatCache 验证扁平化统一缓存的读写与分段清理行为
 func TestFlatCache(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("GHDEB_CACHE_DIR", dir)
+	t.Setenv("GH3DEB_CACHE_DIR", dir)
 	if got := CacheDir(); got != dir {
 		t.Fatalf("CacheDir=%q want %q", got, dir)
 	}
@@ -76,7 +76,7 @@ func TestFlatCache(t *testing.T) {
 // 仅 updated_at 变化不应重写文件。
 func TestSaveCacheSkipsUnchanged(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("GHDEB_CACHE_DIR", dir)
+	t.Setenv("GH3DEB_CACHE_DIR", dir)
 
 	c := LoadCache()
 	c.UpdatedAt = time.Now().Format(time.RFC3339)

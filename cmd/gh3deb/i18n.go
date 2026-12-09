@@ -1,8 +1,8 @@
-// ghdeb - 双语支持（封装 internal/i18n）
+// gh3deb - 双语支持（封装 internal/i18n）
 package main
 
 import (
-	"github.com/leisurelinux/ghdeb/internal/i18n"
+	"github.com/leisurelinux/gh3deb/internal/i18n"
 )
 
 // isChinese 判断当前 locale 是否为中文

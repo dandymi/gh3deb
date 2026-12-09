@@ -1,24 +1,30 @@
-// ghdeb - 从 GitHub Releases 安装/升级 .deb 包
+// gh3deb - 从 GitHub Releases 安装/升级 .deb 包
+// 支持从 URL 直接安装 .deb 包
 package main
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/BurntSushi/toml"
+	"io"
+	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
 	"syscall"
 	"time"
 
-	"github.com/leisurelinux/ghdeb/internal/catalog"
-	"github.com/leisurelinux/ghdeb/internal/deb"
-	gh "github.com/leisurelinux/ghdeb/internal/github"
-	"github.com/leisurelinux/ghdeb/internal/state"
+	"github.com/BurntSushi/toml"
+	"github.com/leisurelinux/gh3deb/internal/catalog"
+	"github.com/leisurelinux/gh3deb/internal/deb"
+	gh "github.com/leisurelinux/gh3deb/internal/github"
+	"github.com/leisurelinux/gh3deb/internal/state"
 )
 
 var version = "dev" // 构建时通过 -ldflags -X 注入，避免多版本号漏改
@@ -36,7 +42,7 @@ func main() {
 	}
 
 	if !jsonMode {
-		fmt.Printf(T("ghdeb v%s - 管理从 GitHub Releases 下载的 .deb 包 © LeisureLinux\n", "ghdeb v%s - manage .deb packages downloaded from GitHub Releases © LeisureLinux\n"), version)
+		fmt.Printf(T("gh3deb v%s - 管理从 GitHub Releases 下载的 .deb 包 © LeisureLinux\n", "gh3deb v%s - manage .deb packages downloaded from GitHub Releases © LeisureLinux\n"), version)
 	}
 
 	if len(os.Args) < 2 {
@@ -51,8 +57,12 @@ func main() {
 	switch cmd {
 	case "install":
 		err = cmdInstall(args)
+	case "install-url":
+		err = cmdInstallURL(args)
 	case "upgrade":
 		err = cmdUpgrade(args)
+	case "upgrade-url":
+		err = cmdUpgradeURL(args)
 	case "update":
 		err = cmdUpdate(args)
 	case "reinstall":
@@ -76,7 +86,7 @@ func main() {
 	case "test-homepage":
 		err = cmdTestHomepage(args)
 	case "version", "--version", "-v":
-		fmt.Printf("ghdeb %s\n", version)
+		fmt.Printf("gh3deb %s\n", version)
 	case "help", "--help", "-h":
 		printUsage()
 	default:
@@ -93,123 +103,172 @@ func main() {
 
 func printUsage() {
 	if isChinese() {
-		fmt.Print(`ghdeb - 管理从 GitHub Releases 下载的 .deb 包
+		fmt.Print(`gh3deb - 管理从 GitHub Releases 下载的 .deb 包
 
 用法:
-  ghdeb install <pkg|owner/repo>[@tag]  安装（支持短名称或 owner/repo）
-  ghdeb update [--verbose]              刷新各包最新/已装版本信息到本地快照（类 apt update）
-  ghdeb update --verbose              显示后台各步骤与每个包检查明细
-  ghdeb upgrade [pkg]                   升级包（不指定则升级所有）
-  ghdeb reinstall <pkg>                 重新安装指定包
-  ghdeb search <pattern>                在包目录中搜索
-  ghdeb list [--json]                 列出目录所有条目（读取 update 生成的本地快照）
-  ghdeb catalog show <name>             显示目录条目详情
-  ghdeb catalog add <name> --repo <owner/repo>  添加条目到系统目录
-  ghdeb catalog delete <name>           从系统目录删除条目
-  ghdeb catalog modify <name> --repo <owner/repo>  修改目录条目的仓库
-  ghdeb catalog validate <name>        校验目录条目（移除无 .deb 的条目）
-  ghdeb catalog validate --all         校验清洗全部条目（移除无 .deb 的条目）
-  ghdeb show <pkg>                      显示包的完整信息
-  ghdeb history <pkg>                   查看某包的完整操作历史
-  ghdeb purge <pkg>                     卸载软件并清除配置文件
-  ghdeb clean [--dry-run]               清理下载的 .deb 缓存
-  ghdeb info <pkg>                      show 的别名
-  ghdeb version                         显示版本
+  gh3deb install <pkg|owner/repo>[@tag]  安装（支持短名称或 owner/repo；URL 来源的包自动走 URL 路径）
+  gh3deb install-url <url> [--pattern <占位符>] [--latest-url <URL>]  从指定 URL 安装 .deb 包
+  gh3deb upgrade-url <pkg>  升级通过 URL 安装的包
+  gh3deb update [--verbose]              刷新各包最新/已装版本信息到本地快照（类 apt update）
+  gh3deb update --verbose              显示后台各步骤与每个包检查明细
+  gh3deb upgrade [pkg]                   升级包（不指定则升级所有，含 URL 来源的包）
+  gh3deb reinstall <pkg>                 重新安装指定包
+  gh3deb search <pattern>                在包目录中搜索
+  gh3deb list [--json]                 列出目录所有条目（读取 update 生成的本地快照）
+  gh3deb catalog show <name>             显示目录条目详情
+  gh3deb catalog add <name> --repo <owner/repo>  添加条目到系统目录
+  gh3deb catalog delete <name>           从系统目录删除条目
+  gh3deb catalog modify <name> --repo <owner/repo>  修改目录条目的仓库
+  gh3deb catalog validate <name>        校验目录条目（移除无 .deb 的条目）
+  gh3deb catalog validate --all         校验清洗全部条目（移除无 .deb 的条目）
+  gh3deb show <pkg>                      显示包的完整信息
+  gh3deb history <pkg>                   查看某包的完整操作历史
+  gh3deb purge <pkg>                     卸载软件并清除配置文件
+  gh3deb clean [--dry-run]               清理下载的 .deb 缓存
+  gh3deb info <pkg>                      show 的别名
+  gh3deb version                         显示版本
 
 包目录:
-  系统目录: /etc/ghdeb/catalog.toml
+  系统目录: /etc/gh3deb/catalog.toml
 
 环境变量:
   GITHUB_TOKEN / GH_TOKEN               GitHub 个人访问令牌（提高 API 限额）
 
 示例:
-  ghdeb install bat                     通过短名称安装 bat
-  ghdeb install sharkdp/bat             通过 owner/repo 安装
-  ghdeb install LeisureLinux/ghdeb@v0.6.0  安装指定版本
-  ghdeb update                          刷新版本信息后再 list
-  ghdeb search monitor                  搜索包含 monitor 的包
-  ghdeb catalog add myapp --repo user/myapp --summary "我的应用"
-  ghdeb show rustdesk                   显示包信息
-  ghdeb clean                           清理缓存
-  ghdeb purge rustdesk                  卸载 rustdesk
+  gh3deb install bat                     通过短名称安装 bat
+  gh3deb install sharkdp/bat             通过 owner/repo 安装
+  gh3deb install LeisureLinux/gh3deb@v0.6.0  安装指定版本
+  gh3deb install-url https://example.com/package_1.0_amd64.deb  从 URL 安装
+  gh3deb install-url https://example.com/package_{VERSION}_amd64.deb --pattern {VERSION} --latest-url https://example.com/latest  使用版本占位符和自动发现
+  gh3deb upgrade-url myapp  升级 URL 包
+  gh3deb update                          刷新版本信息后再 list
+  gh3deb search monitor                  搜索包含 monitor 的包
+  gh3deb catalog add myapp --repo user/myapp --summary "我的应用"
+  gh3deb show rustdesk                   显示包信息
+  gh3deb clean                           清理缓存
+  gh3deb purge rustdesk                  卸载 rustdesk
 `)
 	} else {
-		fmt.Print(`ghdeb - Manage .deb packages from GitHub Releases
+		fmt.Print(`gh3deb - Manage .deb packages from GitHub Releases
 
 Usage:
-  ghdeb install <pkg|owner/repo>[@tag]  Install (short name or owner/repo)
-  ghdeb update [--verbose]              Refresh latest/installed version info into local snapshot (like apt update)
-  ghdeb update --verbose              Show background steps & per-package check details
-  ghdeb upgrade [pkg]                   Upgrade packages (all if unspecified)
-  ghdeb reinstall <pkg>                 Reinstall a package
-  ghdeb search <pattern>                Search in package catalog
-  ghdeb list [--json]                  List all catalog entries (reads local update snapshot)
-  ghdeb catalog show <name>             Show catalog entry details
-  ghdeb catalog add <name> --repo <owner/repo>  Add entry to system catalog
-  ghdeb catalog delete <name>           Remove entry from system catalog
-  ghdeb catalog modify <name> --repo <owner/repo>  Modify catalog entry repo
-  ghdeb catalog validate <name>         Validate entry (remove those with no .deb)
-  ghdeb catalog validate --all          Validate all entries (remove no-.deb)
-  ghdeb show <pkg>                      Show package details
-  ghdeb history <pkg>                   View operation history
-  ghdeb purge <pkg>                     Uninstall and purge config
-  ghdeb clean [--dry-run]               Clean .deb cache
-  ghdeb info <pkg>                      Alias for show
-  ghdeb version                         Show version
+  gh3deb install <pkg|owner/repo>[@tag]  Install (short name or owner/repo; URL-based entries use the URL path)
+  gh3deb install-url <url> [--pattern <placeholder>] [--latest-url <URL>]  Install .deb package from a direct URL
+  gh3deb upgrade-url <pkg>  Upgrade packages installed from URL
+  gh3deb update [--verbose]              Refresh latest/installed version info into local snapshot (like apt update)
+  gh3deb update --verbose              Show background steps & per-package check details
+  gh3deb upgrade [pkg]                   Upgrade packages (all if unspecified, including URL-based ones)
+  gh3deb reinstall <pkg]                 Reinstall a package
+  gh3deb search <pattern>                Search in package catalog
+  gh3deb list [--json]                  List all catalog entries (reads local update snapshot)
+  gh3deb catalog show <name>             Show catalog entry details
+  gh3deb catalog add <name> --repo <owner/repo>  Add entry to system catalog
+  gh3deb catalog delete <name>           Remove entry from system catalog
+  gh3deb catalog modify <name> --repo <owner/repo>  Modify catalog entry repo
+  gh3deb catalog validate <name>         Validate entry (remove those with no .deb)
+  gh3deb catalog validate --all          Validate all entries (remove no-.deb)
+  gh3deb show <pkg>                      Show package details
+  gh3deb history <pkg>                   View operation history
+  gh3deb purge <pkg>                     Uninstall and purge config
+  gh3deb clean [--dry-run]               Clean .deb cache
+  gh3deb info <pkg>                      Alias for show
+  gh3deb version                         Show version
 
 Catalog:
-  System: /etc/ghdeb/catalog.toml
+  System: /etc/gh3deb/catalog.toml
 
 Environment Variables:
   GITHUB_TOKEN / GH_TOKEN               GitHub personal access token
 
 Examples:
-  ghdeb install bat                     Install via short name
-  ghdeb install sharkdp/bat             Install via owner/repo
-  ghdeb update                          Refresh version info before list
-  ghdeb install LeisureLinux/ghdeb@v0.6.0  Install specific version
-  ghdeb search monitor                  Search catalog
-  ghdeb catalog add myapp --repo user/myapp --summary "My app"
-  ghdeb show rustdesk                   Show package info
-  ghdeb clean                           Clean cache
-  ghdeb purge rustdesk                  Uninstall rustdesk
+  gh3deb install bat                     Install via short name
+  gh3deb install sharkdp/bat             Install via owner/repo
+  gh3deb install LeisureLinux/gh3deb@v0.6.0  Install specific version
+  gh3deb install-url https://example.com/package_1.0_amd64.deb  Install from URL
+  gh3deb install-url https://example.com/package_{VERSION}_amd64.deb --pattern {VERSION} --latest-url https://example.com/latest  Use version placeholder and auto-discovery
+  gh3deb upgrade-url myapp  Upgrade URL package
+  gh3deb update                          Refresh version info before list
+  gh3deb install LeisureLinux/gh3deb@latest  Install latest version from GitHub
+  gh3deb search monitor                  Search catalog
+  gh3deb catalog add myapp --repo user/myapp --summary "My app"
+  gh3deb show rustdesk                   Show package info
+  gh3deb clean                           Clean cache
+  gh3deb purge rustdesk                  Uninstall rustdesk
 `)
 	}
 }
 
-// resolvePkgArg 解析包参数：支持 owner/repo 和短名称（通过 catalog）
-func resolvePkgArg(arg string) (owner, repo string, err error) {
+// pkgTarget 描述一个待操作的包：既可能是 GitHub 仓库，也可能是直接 URL 来源
+type pkgTarget struct {
+	IsURL  bool                // 是否为直接 URL 来源
+	Owner  string              // GitHub owner（IsURL 时为空）
+	Repo   string              // GitHub repo（IsURL 时为空）
+	RepoKey string             // "owner/repo"（IsURL 时为 "url:<shortname>"）
+	Name   string              // catalog 短名称（若命中目录）
+	Entry  *catalog.CatalogEntry // 命中的目录条目
+}
+
+// resolvePkgTarget 解析包参数，返回统一的操作目标。
+// 支持三种写法：
+//   - owner/repo（GitHub 仓库）
+//   - catalog 短名称（GitHub 来源）
+//   - catalog 短名称（直接 URL 来源）
+func resolvePkgTarget(arg string) (*pkgTarget, error) {
 	// 先尝试 owner/repo 格式
 	owner, repo, parseErr := gh.ParseRepo(arg)
 	if parseErr == nil {
-		return owner, repo, nil
+		return &pkgTarget{Owner: owner, Repo: repo, RepoKey: owner + "/" + repo}, nil
 	}
 	// 尝试 catalog 短名称
 	cat, catErr := catalog.Load()
 	if catErr != nil {
-		return "", "", fmt.Errorf("无法解析 %s 且加载目录失败: %w", arg, catErr)
+		return nil, fmt.Errorf("无法解析 %s 且加载目录失败: %w", arg, catErr)
 	}
 	entry := cat.Lookup(arg)
 	if entry == nil {
-		return "", "", fmt.Errorf("未找到包 %s（既不是有效的 owner/repo，也不在目录中）", arg)
+		return nil, fmt.Errorf("未找到包 %s（既不是有效的 owner/repo，也不在目录中）", arg)
 	}
-	// 处理直接 URL 来源（非 GitHub）
+	// 直接 URL 来源（非 GitHub）
 	if entry.IsDirectURL() {
-		return "", "", fmt.Errorf("包 %s 使用直接 URL 来源，暂不支持自动安装，请手动下载: %s", arg, entry.URL)
+		return &pkgTarget{
+			IsURL:   true,
+			RepoKey: "url:" + arg,
+			Name:    arg,
+			Entry:   entry,
+		}, nil
 	}
-	owner, repo, err = gh.ParseRepo(entry.Repo)
+	owner, repo, err := gh.ParseRepo(entry.Repo)
 	if err != nil {
-		return "", "", fmt.Errorf("目录中 %s 的仓库 %s 格式无效: %w", arg, entry.Repo, err)
+		return nil, fmt.Errorf("目录中 %s 的仓库 %s 格式无效: %w", arg, entry.Repo, err)
 	}
 	fmt.Printf(T("📖 目录匹配: %s → %s/%s\n", "📖 Catalog match: %s → %s/%s\n"), arg, owner, repo)
-	return owner, repo, nil
+	return &pkgTarget{
+		Owner:   owner,
+		Repo:    repo,
+		RepoKey: owner + "/" + repo,
+		Name:    arg,
+		Entry:   entry,
+	}, nil
+}
+
+// resolvePkgArg 解析包参数：支持 owner/repo 和短名称（通过 catalog）
+// 仅支持 GitHub 来源；URL 来源请使用 resolvePkgTarget。
+func resolvePkgArg(arg string) (owner, repo string, err error) {
+	t, err := resolvePkgTarget(arg)
+	if err != nil {
+		return "", "", err
+	}
+	if t.IsURL {
+		return "", "", fmt.Errorf("包 %s 使用直接 URL 来源，请使用 gh3deb install-url / gh3deb upgrade-url", arg)
+	}
+	return t.Owner, t.Repo, nil
 }
 
 // --- install ---
 
 func cmdInstall(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("请指定包名或仓库，如: ghdeb install bat 或 ghdeb install LeisureLinux/ghdeb")
+		return fmt.Errorf("请指定包名或仓库，如: gh3deb install bat 或 gh3deb install LeisureLinux/gh3deb")
 	}
 
 	repoStr, tag := parseRepoSpec(args[0])
@@ -225,6 +284,11 @@ func cmdInstall(args []string) error {
 
 	owner, repo, err := resolvePkgArg(repoStr)
 	if err != nil {
+		// URL 来源的包：交给 URL 安装路径处理
+		if t, tErr := resolvePkgTarget(repoStr); tErr == nil && t.IsURL {
+			fmt.Printf(T("📖 目录匹配: %s → %s\n", "📖 Catalog match: %s → %s\n"), repoStr, t.Entry.URL)
+			return installURLFromCatalog(t)
+		}
 		return err
 	}
 
@@ -352,6 +416,686 @@ func ensureCatalogAfterInstall(owner, repo, repoKey string) string {
 	return ""
 }
 
+// --- install-url ---
+
+// cmdInstallURL 从指定 URL 安装 .deb 包
+func cmdInstallURL(args []string) error {
+	if len(args) == 0 {
+		return fmt.Errorf("请指定要安装的 .deb 包 URL，如: gh3deb install-url https://example.com/package_1.0_amd64.deb")
+	}
+
+	packageURL := args[0]
+
+	// 验证 URL 格式
+	parsedURL, err := url.Parse(packageURL)
+	if err != nil {
+		return fmt.Errorf("无效的 URL 格式: %w", err)
+	}
+	if parsedURL.Scheme != "http" && parsedURL.Scheme != "https" {
+		return fmt.Errorf("URL 必须使用 http 或 https 协议")
+	}
+
+	// 解析参数
+	var versionPattern, latestURL string
+	argsAfterURL := args[1:]
+	for i := 0; i < len(argsAfterURL); i++ {
+		switch argsAfterURL[i] {
+		case "--pattern":
+			if i+1 < len(argsAfterURL) {
+				versionPattern = argsAfterURL[i+1]
+				fmt.Printf(T("🔄 使用版本模式: %s\n", "🔄 Using version pattern: %s\n"), versionPattern)
+				i++
+			}
+		case "--latest-url":
+			if i+1 < len(argsAfterURL) {
+				latestURL = argsAfterURL[i+1]
+				fmt.Printf(T("🔗 设置最新版本 URL: %s\n", "🔗 Setting latest version URL: %s\n"), latestURL)
+				i++
+			}
+		}
+	}
+
+	// 从 URL 推断包名
+	pkgName := extractPkgNameFromURL(packageURL)
+
+	// 如果提供了版本模式，创建 URL 模板；否则模板就是原始 URL
+	urlTemplate := packageURL
+	if versionPattern != "" {
+		urlTemplate = replaceVersionWithPattern(packageURL, versionPattern)
+	}
+
+	// 执行安装
+	installedPkg, installedVersion, err := installFromURL(packageURL)
+	if err != nil {
+		return err
+	}
+	if installedPkg != "" {
+		pkgName = installedPkg
+	}
+
+	// 保存到 catalog，使 gh3deb upgrade-url 能够跟踪该包的版本。
+	// 即使没有版本占位符，只要 URL 位于标准 APT 仓库布局中，
+	// 也可以通过仓库索引发现新版本，因此这里一律登记。
+	shortName := pkgName
+	if shortName == "" {
+		shortName = "url-" + strings.ReplaceAll(parsedURL.Host, ".", "-") + "-" + strings.ReplaceAll(parsedURL.Path, "/", "-")
+	}
+
+	entry := &catalog.CatalogEntry{
+		URL:        urlTemplate,
+		LatestURL:  latestURL,
+		PrettyName: pkgName,
+		Summary:    fmt.Sprintf(T("从 URL 安装的软件包 (版本: %s)", "Package installed from URL (version: %s)"), installedVersion),
+	}
+
+	if err := upsertSystemCatalog(shortName, entry); err != nil {
+		fmt.Fprintf(os.Stderr, T("⚠️  保存 catalog 条目失败: %v\n", "⚠️  Failed to save catalog entry: %v\n"), err)
+	} else {
+		fmt.Printf(T("\n💡 提示: 要升级此包，请运行: gh3deb upgrade-url %s\n",
+			"💡 Tip: To upgrade this package, run: gh3deb upgrade-url %s\n"), shortName)
+	}
+
+	// 更新统一缓存快照，使 gh3deb list / show 立即反映已装状态
+	updateCacheAfterURLInstall(shortName, installedPkg, installedVersion, urlTemplate)
+
+	return nil
+}
+
+// installURLFromCatalog 安装目录中登记的 URL 来源包。
+// 会先自动发现最新版本，若模板中带版本占位符则替换为最新版本号。
+func installURLFromCatalog(t *pkgTarget) error {
+	if t.Entry == nil || t.Entry.URL == "" {
+		return fmt.Errorf("包 %s 没有可用的 URL", t.Name)
+	}
+
+	targetURL := t.Entry.URL
+
+	// 若模板带版本占位符，先发现最新版本再替换
+	if strings.Contains(targetURL, "{VERSION}") || strings.Contains(targetURL, "{version}") {
+		latest, newURL, err := discoverLatest(t.Entry, t.Name)
+		if err != nil {
+			return err
+		}
+		if latest != "" {
+			targetURL = newURL
+			fmt.Printf(T("📌 最新版本: %s\n", "📌 Latest version: %s\n"), latest)
+		}
+	}
+
+	_, _, err := installFromURL(targetURL)
+	return err
+}
+
+// updateCacheAfterURLInstall 安装 URL 来源包后更新统一缓存快照。
+func updateCacheAfterURLInstall(shortName, pkgName, version, urlTemplate string) {
+	if shortName == "" {
+		return
+	}
+	snap := state.LoadCache()
+	existing := snap.Get(shortName)
+	ps := &state.PkgState{
+		Name:             shortName,
+		Installed:        true,
+		InstallTime:      time.Now().Format(time.RFC3339),
+		InstalledVersion: version,
+		Repo:             urlTemplate,
+		Upgradable:       false,
+		PkgFile:          pkgName,
+	}
+	if existing != nil {
+		ps.GitHubVersion = existing.GitHubVersion
+		ps.Arch = existing.Arch
+	}
+	snap.Set(shortName, ps)
+	snap.UpdatedAt = time.Now().Format(time.RFC3339)
+	_ = state.SaveCache(snap)
+}
+
+// installFromURL 下载并安装指定 URL 的 .deb 包。
+// 返回实际安装的包名与版本号。
+func installFromURL(packageURL string) (string, string, error) {
+	arch, err := deb.DetectArch()
+	if err != nil {
+		return "", "", err
+	}
+	fmt.Printf(T("🔍 系统架构: %s\n", "🔍 System arch: %s\n"), arch.DpkgArch)
+
+	// 下载文件到缓存目录
+	destPath, err := downloadURL(packageURL, extractPkgNameFromURL(packageURL))
+	if err != nil {
+		return "", "", err
+	}
+	defer os.Remove(destPath)
+
+	// 从 .deb 文件提取真实的包名、版本与架构
+	pkgName := deb.ExtractPkgName(destPath)
+	version := deb.ExtractVersion(destPath)
+	debArch := deb.ExtractArch(destPath)
+
+	// 架构兼容性检查：以 .deb 内部声明的 Architecture 为准。
+	// "all" 类型的包（如仓库配置包）与任何架构都兼容。
+	if !deb.IsArchCompatible(debArch, arch) {
+		return "", "", fmt.Errorf(T("该包架构为 %s，与当前系统架构 %s 不兼容",
+			"Package architecture %s is not compatible with system architecture %s"), debArch, arch.DpkgArch)
+	}
+	if debArch == "all" {
+		fmt.Printf(T("ℹ️  该包为架构无关包 (all)，适用于任何架构\n",
+			"ℹ️  This is an architecture-independent package (all), compatible with any architecture\n"))
+	}
+
+	// 安装 .deb 包
+	if err := installDeb(destPath); err != nil {
+		return "", "", err
+	}
+
+	fmt.Printf(T("🎉 安装完成: %s\n", "🎉 Install complete: %s\n"), packageURL)
+	if pkgName != "" {
+		fmt.Printf(T("   OS package name: %s\n", "   OS package name: %s\n"), pkgName)
+	}
+	if version != "" {
+		fmt.Printf(T("   版本: %s\n", "   Version: %s\n"), version)
+	}
+	return pkgName, version, nil
+}
+
+// downloadURL 从指定 URL 下载 .deb 包到缓存目录
+func downloadURL(packageURL, suggestedName string) (string, error) {
+	// 创建临时文件
+	tmp, err := os.CreateTemp("", "gh3deb-url-*.deb")
+	if err != nil {
+		return "", err
+	}
+	tmpPath := tmp.Name()
+	tmp.Close()
+	defer os.Remove(tmpPath)
+
+	fmt.Printf(T("⬇️  正在下载: %s\n", "⬇️  Downloading: %s\n"), packageURL)
+
+	// 创建 HTTP 客户端（使用与 GitHub 相同的传输层配置）
+	client := &http.Client{
+		Transport: gh.NewHTTPTransport(),
+		Timeout:   0, // 无全局超时，仅连接超时
+	}
+
+	// 发送请求
+	req, err := http.NewRequest("GET", packageURL, nil)
+	if err != nil {
+		return "", fmt.Errorf("创建 HTTP 请求失败: %w", err)
+	}
+	req.Header.Set("Accept", "application/octet-stream")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("下载失败: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("下载返回 HTTP %d", resp.StatusCode)
+	}
+
+	// 获取内容长度
+	contentLength := resp.ContentLength
+
+	// 尝试从 Content-Disposition 头获取文件名
+	filename := suggestedName
+	if cd := resp.Header.Get("Content-Disposition"); cd != "" {
+		if idx := strings.Index(cd, "filename="); idx >= 0 {
+			filename = strings.Trim(strings.Trim(cd[idx+9:], `"`), "'")
+		}
+	}
+
+	// 若文件名不以 .deb 结尾，尝试从 URL 路径提取
+	if !strings.HasSuffix(strings.ToLower(filename), ".deb") {
+		if idx := strings.LastIndex(packageURL, "/"); idx >= 0 {
+			urlFilename := packageURL[idx+1:]
+			if strings.HasSuffix(strings.ToLower(urlFilename), ".deb") {
+				filename = urlFilename
+			}
+		}
+	}
+
+	// 打开目标文件
+	f, err := os.Create(tmpPath)
+	if err != nil {
+		return "", err
+	}
+
+	// 记录下载开始时间
+	startTime := time.Now()
+
+	// 写入文件并显示进度
+	written, err := io.Copy(f, resp.Body)
+	f.Close()
+	if err != nil {
+		return "", fmt.Errorf("写入文件失败: %w", err)
+	}
+
+	downloadTime := time.Since(startTime).Round(time.Second)
+	fmt.Printf(T("✅ 下载完成: %s (%s, %s)\n", "✅ Download complete: %s (%s, %s)\n"),
+		formatSize(written), formatSize(contentLength), downloadTime)
+
+	// 计算 SHA256 校验值
+	hash, err := computeFileHash(tmpPath)
+	if err == nil {
+		fmt.Printf(T("   SHA256: %s\n", "   SHA256: %s\n"), hash)
+	}
+
+	// 移动到缓存目录
+	cacheDir, err := getCacheDir()
+	if err != nil {
+		return "", err
+	}
+
+	// 确保文件名唯一
+	destPath := filepath.Join(cacheDir, filename)
+	if _, err := os.Stat(destPath); err == nil {
+		// 文件已存在，添加时间戳
+		base := filename[:len(filename)-4] // 去掉 .deb
+		destPath = filepath.Join(cacheDir, fmt.Sprintf("%s_%s.deb", base, time.Now().Format("20060102_150405")))
+	}
+
+	if err := state.SudoMove(tmpPath, destPath); err != nil {
+		return "", fmt.Errorf("移动到缓存目录失败: %w", err)
+	}
+
+	fmt.Printf(T("📦 已保存到: %s\n", "📦 Saved to: %s\n"), destPath)
+	return destPath, nil
+}
+
+// extractPkgNameFromURL 从 URL 推断包名
+func extractPkgNameFromURL(packageURL string) string {
+	idx := strings.LastIndex(packageURL, "/")
+	if idx < 0 {
+		return "package"
+	}
+	name := packageURL[idx+1:]
+	// 去掉查询参数
+	if qIdx := strings.Index(name, "?"); qIdx >= 0 {
+		name = name[:qIdx]
+	}
+	// 去掉版本和架构后缀（如 package_1.0_amd64.deb → package）
+	name = strings.TrimSuffix(name, ".deb")
+	if uIdx := strings.Index(name, "_"); uIdx >= 0 {
+		// 可能是 package_version 格式
+		name = name[:uIdx]
+	}
+	return name
+}
+
+// computeFileHash 计算文件的 SHA256 哈希值
+func computeFileHash(path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%x", h.Sum(nil)), nil
+}
+
+// extractVersionFromURL 从 URL 中提取版本号
+func extractVersionFromURL(packageURL string) string {
+	// 常见的版本格式：v1.0.0, 1.0.0, v1.0, 1.0 等
+	// 从文件名或路径中提取
+	
+	// 先尝试从文件名提取
+	idx := strings.LastIndex(packageURL, "/")
+	if idx >= 0 {
+		filename := packageURL[idx+1:]
+		filename = strings.TrimSuffix(filename, ".deb")
+		
+		// 尝试匹配版本模式：package_1.0.0_amd64.deb → 1.0.0
+		parts := strings.Split(filename, "_")
+		for i, part := range parts {
+			if i > 0 && isLikelyVersion(part) {
+				return part
+			}
+		}
+		
+		// 尝试从整个 filename 中提取版本
+		if v := extractVersionFromFilename(filename); v != "" {
+			return v
+		}
+	}
+	
+	// 尝试从 URL 路径中提取版本
+	if v := extractVersionFromPath(packageURL); v != "" {
+		return v
+	}
+	
+	return "unknown"
+}
+
+// isLikelyVersion 检查字符串是否可能是版本号
+func isLikelyVersion(s string) bool {
+	s = strings.TrimPrefix(s, "v")
+	// 匹配 1.0, 1.0.0, 1.0.0.1 等格式
+	hasDigit := false
+	hasDot := false
+	for _, c := range s {
+		if c >= '0' && c <= '9' {
+			hasDigit = true
+		} else if c == '.' {
+			hasDot = true
+		} else {
+			return false
+		}
+	}
+	return hasDigit && hasDot
+}
+
+// extractVersionFromFilename 从文件名中提取版本号
+func extractVersionFromFilename(filename string) string {
+	// 匹配常见版本模式
+	// 1. v1.0.0 或 1.0.0 开头/中间
+	re := regexp.MustCompile(`[vV]?(\d+\.\d+(\.\d+)?)`)
+	if matches := re.FindStringSubmatch(filename); len(matches) > 1 {
+		return matches[1]
+	}
+	return ""
+}
+
+// extractVersionFromPath 从 URL 路径中提取版本号
+func extractVersionFromPath(urlRaw string) string {
+	// 匹配 /v1.0.0/ 或 /releases/download/v1.0.0/ 等模式
+	re := regexp.MustCompile(`/v?(\d+\.\d+(\.\d+)?)/?`)
+	if matches := re.FindStringSubmatch(urlRaw); len(matches) > 1 {
+		return matches[1]
+	}
+	return ""
+}
+
+// replaceVersionWithPattern 将 URL 中的版本替换为占位符
+func replaceVersionWithPattern(urlRaw, pattern string) string {
+	version := extractVersionFromURL(urlRaw)
+	if version == "unknown" {
+		return urlRaw
+	}
+	
+	// 将版本替换为占位符
+	result := strings.ReplaceAll(urlRaw, version, pattern)
+	
+	// 也尝试替换 v 前缀的版本
+	vVersion := "v" + version
+	if strings.Contains(urlRaw, vVersion) {
+		result = strings.ReplaceAll(urlRaw, vVersion, pattern)
+	}
+	
+	return result
+}
+
+// --- upgrade-url ---
+
+// cmdUpgradeURL 升级通过 install-url 安装的包。
+//
+// 版本发现按以下顺序自动尝试，直到某一种成功：
+//  1. catalog 条目中显式配置的 latest_url（返回纯版本号文本的地址）
+//  2. APT 仓库索引：若下载 URL 符合 dists/<suite>/<component>/binary-<arch>/ 布局，
+//     则读取该目录的 Packages 索引，从中取出最新版本及其精确下载路径
+//  3. 目录列表：抓取 URL 所在目录的 HTML 列表，匹配版本模式
+//
+// 版本比较遵循 Debian 规则（deb.CompareVersions），因此 1.0.10 > 1.0.9。
+func cmdUpgradeURL(args []string) error {
+	if len(args) == 0 {
+		return fmt.Errorf("请指定要升级的包名，如: gh3deb upgrade-url myapp")
+	}
+
+	pkgName := args[0]
+
+	// 从 catalog 查找该包信息
+	cat, err := catalog.Load()
+	if err != nil {
+		return fmt.Errorf("加载目录失败: %w", err)
+	}
+
+	var entry *catalog.CatalogEntry
+	for name, e := range cat.AllEntries() {
+		if name == pkgName || e.PrettyName == pkgName {
+			entry = e
+			break
+		}
+	}
+
+	if entry == nil {
+		return fmt.Errorf("未找到包 %s，请检查目录", pkgName)
+	}
+
+	if entry.URL == "" {
+		return fmt.Errorf("该包未配置 URL 模板，无法升级")
+	}
+
+	target := &pkgTarget{
+		IsURL:   true,
+		RepoKey: "url:" + pkgName,
+		Name:    pkgName,
+		Entry:   entry,
+	}
+	return upgradeURLTarget(target, true)
+}
+
+// upgradeURLTarget 检查并升级一个 URL 来源的包。
+// interactive 为 true 时在安装前询问用户确认。
+func upgradeURLTarget(t *pkgTarget, interactive bool) error {
+	if t == nil || t.Entry == nil || t.Entry.URL == "" {
+		return fmt.Errorf("该包未配置 URL 模板，无法升级")
+	}
+
+	// dpkg 中的包名优先用目录里的 pretty_name
+	dpkgName := t.Name
+	if t.Entry.PrettyName != "" {
+		dpkgName = t.Entry.PrettyName
+	}
+
+	// 1. 获取当前已安装版本（以 dpkg 为准）
+	currentVersion := getCurrentInstalledVersion(dpkgName)
+	if currentVersion == "" {
+		currentVersion = "unknown"
+	}
+	fmt.Printf(T("🔍 当前版本: %s\n", "🔍 Current version: %s\n"), currentVersion)
+
+	// 2. 自动发现最新版本
+	latestVersion, newURL, err := discoverLatest(t.Entry, dpkgName)
+	if err != nil {
+		return err
+	}
+	if latestVersion == "" {
+		return fmt.Errorf("未能发现最新版本")
+	}
+
+	fmt.Printf(T("📌 最新版本: %s\n", "📌 Latest version: %s\n"), latestVersion)
+
+	// 3. 比较版本（Debian 版本规则）
+	if currentVersion != "unknown" {
+		cmp := deb.CompareVersions(latestVersion, currentVersion)
+		if cmp <= 0 {
+			if cmp == 0 {
+				fmt.Printf(T("✅ 已是最新版本 %s\n", "✅ Already at latest version %s\n"), latestVersion)
+			} else {
+				fmt.Printf(T("✅ 已安装版本 %s 比上游 %s 更新，无需升级\n",
+					"✅ Installed version %s is newer than upstream %s, no upgrade needed\n"),
+					currentVersion, latestVersion)
+			}
+			return nil
+		}
+	}
+
+	fmt.Printf(T("\n🔍 检测到新版本: %s → %s\n", "🔍 New version detected: %s → %s\n"), currentVersion, latestVersion)
+	fmt.Printf(T("   下载 URL: %s\n", "   Download URL: %s\n"), newURL)
+
+	// 4. 询问是否升级
+	if interactive {
+		fmt.Printf(T("\n是否要安装新版本吗？(y/N): ", "Install new version? (y/N): "))
+		response := ""
+		fmt.Scanln(&response)
+		if response != "y" && response != "Y" && response != "yes" {
+			fmt.Println(T("已取消升级", "Upgrade cancelled"))
+			return nil
+		}
+	}
+
+	// 5. 安装新版本
+	fmt.Printf(T("📦 正在安装新版本...\n", "📦 Installing new version...\n"))
+	installedName, installedVersion, err := installFromURL(newURL)
+	if err != nil {
+		return fmt.Errorf("安装新版本失败: %w", err)
+	}
+
+	// 6. 更新缓存快照
+	updateCacheAfterURLInstall(t.Name, installedName, installedVersion, t.Entry.URL)
+
+	fmt.Printf(T("✅ 已升级到 %s\n", "✅ Upgraded to %s\n"), latestVersion)
+	return nil
+}
+
+// discoverLatest 自动发现最新版本及其下载地址。
+// 返回 (版本号, 下载 URL, 错误)。
+func discoverLatest(entry *catalog.CatalogEntry, pkgName string) (string, string, error) {
+	client := &http.Client{Transport: gh.NewHTTPTransport(), Timeout: 30 * time.Second}
+
+	// 策略 1：显式配置的 latest_url（返回纯版本号文本）
+	if entry.LatestURL != "" {
+		v, err := fetchLatestVersion(client, entry.LatestURL)
+		if err == nil && v != "" {
+			return v, substituteVersion(entry.URL, v), nil
+		}
+		fmt.Fprintf(os.Stderr, T("⚠️  latest_url 获取失败: %v\n", "⚠️  latest_url fetch failed: %v\n"), err)
+	}
+
+	// 策略 2：APT 仓库索引
+	if indexURLs := deb.RepoIndexURLs(entry.URL); len(indexURLs) > 0 {
+		entries, err := deb.FetchPackagesIndex(client, indexURLs)
+		if err == nil {
+			// 优先用条目里记录的包名查找；失败则用推断出的名字
+			candidates := []string{pkgName, entry.PrettyName}
+			for _, name := range candidates {
+				if name == "" {
+					continue
+				}
+				latest := deb.LatestEntry(entries, name)
+				if latest == nil {
+					continue
+				}
+				// 索引中的 Filename 是相对仓库根目录的路径
+				url := ""
+				if root := deb.RepoRootURL(entry.URL); root != "" {
+					url = root + latest.Filename
+				}
+				if url == "" {
+					url = substituteVersion(entry.URL, latest.Version)
+				}
+				return latest.Version, url, nil
+			}
+		} else {
+			fmt.Fprintf(os.Stderr, T("⚠️  仓库索引读取失败: %v\n", "⚠️  Failed to read repository index: %v\n"), err)
+		}
+	}
+
+	// 策略 3：目录列表
+	if v, u, err := discoverFromListing(client, entry.URL); err == nil && v != "" {
+		return v, u, nil
+	}
+
+	return "", "", fmt.Errorf(T("无法自动发现新版本。请用 --latest-url 指定一个返回版本号的地址，或手动运行 gh3deb install-url <new-url>",
+		"Cannot auto-discover a new version. Use --latest-url to point at an address returning the version number, or run gh3deb install-url <new-url> manually"))
+}
+
+// substituteVersion 把 URL 模板中的版本占位符替换为指定版本
+func substituteVersion(urlTemplate, version string) string {
+	out := strings.ReplaceAll(urlTemplate, "{VERSION}", version)
+	out = strings.ReplaceAll(out, "{version}", version)
+	out = strings.ReplaceAll(out, "$VERSION", version)
+	return out
+}
+
+// discoverFromListing 抓取目录 HTML 列表，从文件名中解析版本号。
+// 适用于开启了目录索引的静态文件服务器。
+func discoverFromListing(client *http.Client, urlTemplate string) (string, string, error) {
+	// 取 URL 的目录部分
+	dirURL := urlTemplate
+	if i := strings.LastIndex(dirURL, "/"); i >= 0 {
+		dirURL = dirURL[:i+1]
+	} else {
+		return "", "", fmt.Errorf("无法推导目录地址")
+	}
+
+	resp, err := client.Get(dirURL)
+	if err != nil {
+		return "", "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", "", fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 4*1024*1024))
+	if err != nil {
+		return "", "", err
+	}
+
+	// 从 href 中提取形如 pkg_1.2.3_arch.deb 的文件名
+	re := regexp.MustCompile(`href="([^"?]+\.deb)"`)
+	matches := re.FindAllStringSubmatch(string(body), -1)
+	if len(matches) == 0 {
+		return "", "", fmt.Errorf("目录列表中未找到 .deb 文件")
+	}
+
+	bestVersion := ""
+	bestFile := ""
+	for _, m := range matches {
+		fname := m[1]
+		v := extractVersionFromURL(fname)
+		if v == "unknown" {
+			continue
+		}
+		if bestVersion == "" || deb.CompareVersions(v, bestVersion) > 0 {
+			bestVersion = v
+			bestFile = fname
+		}
+	}
+	if bestVersion == "" {
+		return "", "", fmt.Errorf("目录列表中未找到带版本号的 .deb 文件")
+	}
+	return bestVersion, dirURL + bestFile, nil
+}
+
+// getCurrentInstalledVersion 获取已安装包的当前版本
+func getCurrentInstalledVersion(pkgName string) string {
+	// 尝试从 dpkg 查询
+	cmd := exec.Command("dpkg-query", "-W", "-f=${Version}", pkgName)
+	output, err := cmd.Output()
+	if err == nil {
+		return strings.TrimSpace(string(output))
+	}
+	return "unknown"
+}
+
+// fetchLatestVersion 从 LatestURL 获取最新版本号（假设该 URL 返回版本号文本）
+func fetchLatestVersion(client *http.Client, urlStr string) (string, error) {
+	if client == nil {
+		client = http.DefaultClient
+	}
+	resp, err := client.Get(urlStr)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
+	if err != nil {
+		return "", err
+	}
+
+	return strings.TrimSpace(string(body)), nil
+}
+
 // updateCacheAfterInstall 安装成功后更新统一缓存快照，使 list/upgrade 立即反映最新状态。
 func updateCacheAfterInstall(shortName, repoKey string, release *gh.Release, asset *gh.Asset, arch string) error {
 	if shortName == "" {
@@ -387,10 +1131,11 @@ func cmdUpgrade(args []string) error {
 		pkg   *state.PackageRecord
 	}
 	var targets []upgradeTarget
+	var urlTargets []*pkgTarget
 
 	if len(args) > 0 {
 		for _, arg := range args {
-			owner, repo, resolveErr := resolvePkgArg(arg)
+			t, resolveErr := resolvePkgTarget(arg)
 			if resolveErr != nil {
 				// 尝试作为 pkg name 查找 state
 				rec := st.GetByPkgName(arg)
@@ -407,7 +1152,13 @@ func cmdUpgrade(args []string) error {
 				}
 				continue
 			}
-			repoKey := owner + "/" + repo
+			// URL 来源的包：走 URL 升级路径
+			if t.IsURL {
+				urlTargets = append(urlTargets, t)
+				continue
+			}
+			owner, repo := t.Owner, t.Repo
+			repoKey := t.RepoKey
 			rec := st.Get(repoKey)
 			if rec != nil {
 				if rec.PkgName != "" && !deb.IsPackageInstalled(rec.PkgName) {
@@ -436,7 +1187,20 @@ func cmdUpgrade(args []string) error {
 				continue
 			}
 			entry := cat.Lookup(name)
-			if entry == nil || entry.Repo == "" {
+			if entry == nil {
+				continue
+			}
+			// URL 来源的包：交给 URL 升级路径
+			if entry.IsDirectURL() {
+				urlTargets = append(urlTargets, &pkgTarget{
+					IsURL:   true,
+					RepoKey: "url:" + name,
+					Name:    name,
+					Entry:   entry,
+				})
+				continue
+			}
+			if entry.Repo == "" {
 				continue
 			}
 			owner, repo, perr := gh.ParseRepo(entry.Repo)
@@ -452,8 +1216,21 @@ func cmdUpgrade(args []string) error {
 		}
 	}
 
+	// URL 来源的包：逐个检查并升级
+	urlUpgraded := 0
+	for _, t := range urlTargets {
+		fmt.Printf(T("\n🔍 检查 %s...\n", "\n🔍 Checking %s...\n"), t.Name)
+		if err := upgradeURLTarget(t, true); err != nil {
+			fmt.Fprintf(os.Stderr, "⚠️  %s: %v\n", t.Name, err)
+			continue
+		}
+		urlUpgraded++
+	}
+
 	if len(targets) == 0 {
-		fmt.Println(T("没有可升级的包", "No packages to upgrade"))
+		if urlUpgraded == 0 {
+			fmt.Println(T("没有可升级的包", "No packages to upgrade"))
+		}
 		return nil
 	}
 
@@ -562,7 +1339,7 @@ func cmdUpgrade(args []string) error {
 
 func cmdReinstall(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("请指定包名，如: ghdeb reinstall bat")
+		return fmt.Errorf("请指定包名，如: gh3deb reinstall bat")
 	}
 
 	owner, repo, err := resolvePkgArg(args[0])
@@ -628,7 +1405,7 @@ func cmdReinstall(args []string) error {
 
 func cmdSearch(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("请指定搜索关键词，如: ghdeb search monitor")
+		return fmt.Errorf("请指定搜索关键词，如: gh3deb search monitor")
 	}
 	pattern := strings.Join(args, " ")
 
@@ -678,9 +1455,97 @@ func cmdSearch(args []string) error {
 
 // --- show ---
 
+// showURLPackage 展示直接 URL 来源包的完整信息
+func showURLPackage(name string, entry *catalog.CatalogEntry, jsonOutput bool) error {
+	type showInfo struct {
+		ShortName   string `json:"short_name,omitempty"`
+		URL         string `json:"url"`
+		LatestURL   string `json:"latest_url,omitempty"`
+		PrettyName  string `json:"pretty_name,omitempty"`
+		Website     string `json:"website,omitempty"`
+		Summary     string `json:"summary,omitempty"`
+		Status      string `json:"status,omitempty"`
+		SystemVer   string `json:"system_version,omitempty"`
+		LatestVer   string `json:"latest_version,omitempty"`
+		Upgradable  bool   `json:"upgradeable"`
+		DebName     string `json:"deb_name,omitempty"`
+	}
+
+	info := showInfo{
+		ShortName:  name,
+		URL:        entry.URL,
+		LatestURL:  entry.LatestURL,
+		PrettyName: entry.PrettyName,
+		Website:    entry.Website,
+		Summary:    entry.Summary,
+	}
+
+	// 已安装状态与版本：以 dpkg 为准
+	dpkgName := name
+	if entry.PrettyName != "" {
+		dpkgName = entry.PrettyName
+	}
+	sysVer := getCurrentInstalledVersion(dpkgName)
+	if sysVer != "" && sysVer != "unknown" && deb.IsPackageInstalled(dpkgName) {
+		info.Status = "installed"
+		info.SystemVer = sysVer
+		info.DebName = dpkgName
+	} else {
+		info.Status = "not-installed"
+	}
+
+	// 最新版本：自动发现
+	if latest, _, err := discoverLatest(entry, dpkgName); err == nil && latest != "" {
+		info.LatestVer = latest
+		if info.SystemVer != "" && deb.CompareVersions(latest, info.SystemVer) > 0 {
+			info.Upgradable = true
+		}
+	}
+
+	if jsonOutput {
+		jsonData, _ := json.MarshalIndent(info, "", "  ")
+		fmt.Println(string(jsonData))
+		return nil
+	}
+
+	fmt.Println(strings.Repeat("─", 50))
+	fmt.Printf(T("短名称:   %s\n", "Short name:  %s\n"), info.ShortName)
+	fmt.Printf(T("URL:      %s\n", "URL:        %s\n"), info.URL)
+	if info.LatestURL != "" {
+		fmt.Printf(T("最新版本源: %s\n", "Latest src:  %s\n"), info.LatestURL)
+	}
+	if info.PrettyName != "" {
+		fmt.Printf(T("显示名:   %s\n", "Pretty name: %s\n"), info.PrettyName)
+	}
+	if info.Website != "" {
+		fmt.Printf(T("网站:     %s\n", "Website:     %s\n"), info.Website)
+	}
+	if info.Summary != "" {
+		fmt.Printf(T("简介:     %s\n", "Summary:     %s\n"), info.Summary)
+	}
+	fmt.Println(strings.Repeat("─", 50))
+	switch info.Status {
+	case "installed":
+		fmt.Printf(T("状态:     ✅ 已安装\n", "Status:      ✅ installed\n"))
+	default:
+		fmt.Printf(T("状态:     ⬜ 未安装\n", "Status:      ⬜ not installed\n"))
+	}
+	if info.SystemVer != "" {
+		fmt.Printf(T("系统版本: %s\n", "System:      %s\n"), info.SystemVer)
+	}
+	if info.LatestVer != "" {
+		fmt.Printf(T("最新版本: %s\n", "Latest:      %s\n"), info.LatestVer)
+	}
+	if info.Upgradable {
+		fmt.Printf(T("可升级:   ⬆️  是\n", "Upgradeable: ⬆️  yes\n"))
+	}
+	fmt.Println(strings.Repeat("─", 50))
+	return nil
+}
+
 func cmdShow(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("请指定包名或仓库，如: ghdeb show bat")
+		return fmt.Errorf("请指定包名或仓库，如: gh3deb show bat")
 	}
 
 	// 解析 --json 参数
@@ -695,10 +1560,17 @@ func cmdShow(args []string) error {
 	}
 
 	if len(pkgArgs) == 0 {
-		return fmt.Errorf("请指定包名或仓库，如: ghdeb show bat")
+		return fmt.Errorf("请指定包名或仓库，如: gh3deb show bat")
 	}
 	arg := pkgArgs[0]
 	cat, _ := catalog.Load()
+
+	// 直接 URL 来源的包：走独立的展示逻辑
+	if cat != nil {
+		if e := cat.Lookup(arg); e != nil && e.IsDirectURL() {
+			return showURLPackage(arg, e, jsonOutput)
+		}
+	}
 
 	// 尝试解析为 owner/repo
 	owner, repo, parseErr := gh.ParseRepo(arg)
@@ -839,7 +1711,7 @@ func cmdShow(args []string) error {
 			}
 		}
 	} else {
-		// 无管理记录：回退 cache.json 快照（ghdeb update 已扫描 OS 已装状态）
+		// 无管理记录：回退 cache.json 快照（gh3deb update 已扫描 OS 已装状态）
 		if sp := state.LoadCache().Get(catName); sp != nil {
 			if !jsonOutput {
 				fmt.Println(strings.Repeat("─", 50))
@@ -953,7 +1825,7 @@ func cmdCatalog(args []string) error {
 
 func cmdCatalogShow(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("请指定包名，如: ghdeb catalog show bat")
+		return fmt.Errorf("请指定包名，如: gh3deb catalog show bat")
 	}
 
 	name := args[0]
@@ -976,7 +1848,7 @@ func cmdCatalogShow(args []string) error {
 
 func cmdCatalogAdd(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("用法: ghdeb catalog add <name> --repo <owner/repo> [选项]")
+		return fmt.Errorf("用法: gh3deb catalog add <name> --repo <owner/repo> [选项]")
 	}
 
 	name := args[0]
@@ -997,6 +1869,12 @@ func cmdCatalogAdd(args []string) error {
 			}
 			i++
 			entry.URL = args[i]
+		case "--latest-url":
+			if i+1 >= len(args) {
+				return fmt.Errorf("--latest-url 需要参数")
+			}
+			i++
+			entry.LatestURL = args[i]
 		case "--pretty-name":
 			if i+1 >= len(args) {
 				return fmt.Errorf("--pretty-name 需要参数")
@@ -1061,7 +1939,7 @@ func cmdCatalogAdd(args []string) error {
 
 func cmdCatalogDelete(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("请指定包名，如: ghdeb catalog delete myapp")
+		return fmt.Errorf("请指定包名，如: gh3deb catalog delete myapp")
 	}
 
 	name := args[0]
@@ -1074,7 +1952,7 @@ func cmdCatalogDelete(args []string) error {
 }
 
 // cmdCatalogValidate 校验目录：移除未提供当前架构 .deb 的 GitHub 条目。
-// 支持单包（ghdeb catalog validate <name|owner/repo>）与全量（ghdeb catalog validate --all）。
+// 支持单包（gh3deb catalog validate <name|owner/repo>）与全量（gh3deb catalog validate --all）。
 func cmdCatalogValidate(args []string) error {
 	all := false
 	var name string
@@ -1194,8 +2072,8 @@ func cmdCatalogValidate(args []string) error {
 
 		for _, k := range batch {
 			e := candidates[k]
-			// ghdeb 自身永远保留
-			if k == "ghdeb" {
+			// gh3deb 自身永远保留
+			if k == "gh3deb" {
 				continue
 			}
 			// 非 GitHub 直接 URL 条目无法校验 .deb，保留不动
@@ -1225,7 +2103,7 @@ func cmdCatalogValidate(args []string) error {
 		processed = end
 
 		// 每批写盘
-		if err := writeSystemCatalog(path, current, "ghdeb"); err != nil {
+		if err := writeSystemCatalog(path, current, "gh3deb"); err != nil {
 			return fmt.Errorf("写入目录失败: %w", err)
 		}
 		fmt.Printf(T("  已处理 %d/%d 个条目并写盘（累计删除 %d 个）\n",
@@ -1283,6 +2161,53 @@ func addToSystemCatalog(name string, entry *catalog.CatalogEntry) error {
 	return writeSystemCatalog(path, entries)
 }
 
+// upsertSystemCatalog 新增或更新系统目录条目。
+// 供 URL 来源的包使用：重复安装同一包时应更新模板而非报"已存在"。
+func upsertSystemCatalog(name string, entry *catalog.CatalogEntry) error {
+	if err := catalog.ValidateCatalogName(name); err != nil {
+		return err
+	}
+	if err := catalog.ValidateCatalogEntry(entry); err != nil {
+		return err
+	}
+
+	path := catalog.SystemCatalogPath()
+
+	entries := make(map[string]catalog.CatalogEntry)
+	if data, err := os.ReadFile(path); err == nil {
+		toml.Decode(string(data), &entries)
+	}
+
+	existed := false
+	if old, ok := entries[name]; ok {
+		existed = true
+		// 保留原有的展示信息与 latest_url（未显式提供时）
+		if entry.PrettyName == "" {
+			entry.PrettyName = old.PrettyName
+		}
+		if entry.LatestURL == "" {
+			entry.LatestURL = old.LatestURL
+		}
+		if entry.Summary == "" {
+			entry.Summary = old.Summary
+		}
+		if entry.Website == "" {
+			entry.Website = old.Website
+		}
+	}
+	entries[name] = *entry
+
+	if err := writeSystemCatalog(path, entries); err != nil {
+		return err
+	}
+	if existed {
+		fmt.Printf(T("📝 已更新目录条目: %s\n", "📝 Updated catalog entry: %s\n"), name)
+	} else {
+		fmt.Printf(T("📝 已加入目录: %s\n", "📝 Added to catalog: %s\n"), name)
+	}
+	return nil
+}
+
 // removeFromSystemCatalog 从系统级目录删除条目
 func removeFromSystemCatalog(name string) error {
 	path := catalog.SystemCatalogPath()
@@ -1327,9 +2252,9 @@ func writeSystemCatalog(path string, entries map[string]catalog.CatalogEntry, fi
 	}
 
 	var sb strings.Builder
-	sb.WriteString("# ghdeb 包目录 (Known Packages Catalog)\n")
+	sb.WriteString("# gh3deb 包目录 (Known Packages Catalog)\n")
 	sb.WriteString("# 路径: " + path + "\n#\n")
-	sb.WriteString("# 维护本目录可使用命令：ghdeb catalog show, search, add, modify, delete, validate\n")
+	sb.WriteString("# 维护本目录可使用命令：gh3deb catalog show, search, add, modify, delete, validate\n")
 	// 仅维护首次初始化时间：文件已记录则保留原值，否则写当前时间
 	initAt := time.Now().Format("2006-01-02 15:04:05")
 	if data, rErr := os.ReadFile(path); rErr == nil {
@@ -1378,6 +2303,9 @@ func writeSystemCatalog(path string, entries map[string]catalog.CatalogEntry, fi
 		}
 		if entry.URL != "" {
 			sb.WriteString(fmt.Sprintf("url = %q\n", entry.URL))
+		}
+		if entry.LatestURL != "" {
+			sb.WriteString(fmt.Sprintf("latest_url = %q\n", entry.LatestURL))
 		}
 		if entry.GPGKey != "" {
 			sb.WriteString(fmt.Sprintf("gpg_key = %q\n", entry.GPGKey))
@@ -1475,7 +2403,7 @@ func cmdClean(args []string) error {
 
 func cmdPurge(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("请指定包名，如: ghdeb purge bat")
+		return fmt.Errorf("请指定包名，如: gh3deb purge bat")
 	}
 
 	arg := args[0]
@@ -1486,6 +2414,18 @@ func cmdPurge(args []string) error {
 	if cat != nil && cat.Lookup(arg) != nil {
 		shortName = arg
 	}
+
+	// URL 来源的包：按 dpkg 包名卸载
+	if cat != nil {
+		if e := cat.Lookup(arg); e != nil && e.IsDirectURL() {
+			dpkgName := arg
+			if e.PrettyName != "" {
+				dpkgName = e.PrettyName
+			}
+			return purgeURLPackage(shortName, dpkgName)
+		}
+	}
+
 	owner, repo, err := resolvePkgArg(arg)
 	if err != nil {
 		return err
@@ -1558,7 +2498,7 @@ func cmdPurge(args []string) error {
 	}
 
 	// 同步 history.json：存在管理记录则标记移除；
-	// 若包从未被 ghdeb 管理（如 apt 安装）但确实被 purge，则补建一条 remove 历史，便于 ghdeb history 查询
+	// 若包从未被 gh3deb 管理（如 apt 安装）但确实被 purge，则补建一条 remove 历史，便于 gh3deb history 查询
 	if st, lerr := state.Load(); lerr == nil {
 		if rec := st.Get(repoKey); rec != nil {
 			st.MarkRemoved(repoKey)
@@ -1580,6 +2520,40 @@ func cmdPurge(args []string) error {
 	}
 
 	fmt.Printf(T("✅ 已卸载并清除 %s\n", "✅ Purged %s\n"), repoKey)
+	return nil
+}
+
+// purgeURLPackage 卸载通过 URL 安装的包（按 dpkg 包名操作）
+func purgeURLPackage(shortName, pkgName string) error {
+	if !deb.IsPackageInstalled(pkgName) {
+		fmt.Printf(T("⚠️  %s 未安装在系统上\n", "⚠️  %s is not installed on system\n"), pkgName)
+	} else {
+		fmt.Printf(T("🗑️  卸载 %s (apt-get purge)...\n", "🗑️  Purging %s (apt-get purge)...\n"), pkgName)
+		cmd := exec.Command("sudo", "env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "purge", "-y", pkgName)
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+		if err := cmd.Run(); err != nil {
+			return fmt.Errorf("purge 失败: %w", err)
+		}
+
+		fmt.Printf(T("🧹 清理依赖 (apt-get autoremove)...\n", "🧹 Cleaning dependencies (apt-get autoremove)...\n"))
+		autoCmd := exec.Command("sudo", "env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "autoremove", "-y")
+		autoCmd.Stdout = os.Stdout
+		autoCmd.Stderr = os.Stderr
+		_ = autoCmd.Run() // autoremove 失败不阻塞
+	}
+
+	// 同步 cache.json：将已装状态置为未装
+	snap := state.LoadCache()
+	if sp := snap.Get(shortName); sp != nil {
+		sp.Installed = false
+		sp.InstallTime = ""
+		sp.InstalledVersion = ""
+		sp.Upgradable = false
+		_ = state.SaveCache(snap)
+	}
+
+	fmt.Printf(T("✅ 已卸载并清除 %s\n", "✅ Purged %s\n"), pkgName)
 	return nil
 }
 
@@ -1664,7 +2638,7 @@ func cmdList(args []string) error {
 	}
 	entries := cat.AllEntries()
 
-	// 只读快照缓冲（由 ghdeb update 生成）
+	// 只读快照缓冲（由 gh3deb update 生成）
 	snap := state.LoadCache()
 
 	names := cat.SortedNames()
@@ -1813,8 +2787,14 @@ func cmdUpdate(args []string) error {
 	// 1) 收集所有需检查的 GitHub 仓库条目
 	type task struct{ name, owner, repo string }
 	var tasks []task
+	// 统计直接 URL 来源的条目（这些走独立的版本发现路径）
+	urlEntryCount := 0
 	for _, name := range names {
 		entry := entries[name]
+		if entry.IsDirectURL() {
+			urlEntryCount++
+			continue
+		}
 		if entry.Repo == "" {
 			continue
 		}
@@ -1825,16 +2805,20 @@ func cmdUpdate(args []string) error {
 		tasks = append(tasks, task{name, owner, repo})
 	}
 	total := len(tasks)
-	if total == 0 {
-		fmt.Println(T("目录中没有可检查的 GitHub 软件包", "No GitHub packages to check in catalog"))
-		return nil
-	}
 
 	// 进展提示：需检查的包数与预计耗时
-	mm := estimateMinutes(total)
-	fmt.Printf(T("需要去 github 网站检查 catalog 内 %d 个软件包的最新版本，预计需要 %d 分钟\n",
-		"Need to check latest versions of %d packages on GitHub, estimated ~%d minutes\n"),
-		total, mm)
+	if total > 0 {
+		mm := estimateMinutes(total)
+		fmt.Printf(T("需要去 github 网站检查 catalog 内 %d 个软件包的最新版本，预计需要 %d 分钟\n",
+			"Need to check latest versions of %d packages on GitHub, estimated ~%d minutes\n"),
+			total, mm)
+	} else if urlEntryCount > 0 {
+		fmt.Printf(T("需要检查 catalog 内 %d 个 URL 来源软件包的最新版本\n",
+			"Need to check latest versions of %d URL-based packages in catalog\n"), urlEntryCount)
+	} else {
+		fmt.Println(T("目录中没有可检查的软件包", "No packages to check in catalog"))
+		return nil
+	}
 
 	// 2) 并发检查（8 路限流），单行进度条实时刷新。
 	//    每取到一个 release，同时校验当前架构是否有对应 .deb 资产，
@@ -1923,8 +2907,8 @@ func cmdUpdate(args []string) error {
 	removedNames := make([]string, 0)
 	for _, name := range names {
 		e := entries[name]
-		// ghdeb 自身与直接 URL 条目保留
-		if name == "ghdeb" || e.IsDirectURL() || e.Repo == "" {
+		// gh3deb 自身与直接 URL 条目保留
+		if name == "gh3deb" || e.IsDirectURL() || e.Repo == "" {
 			continue
 		}
 		owner, repo, perr := gh.ParseRepo(e.Repo)
@@ -1945,7 +2929,7 @@ func cmdUpdate(args []string) error {
 	}
 	if removed > 0 {
 		vlog("写入系统目录 %s（移除 %d 条）", path, removed)
-		if err := writeSystemCatalog(path, current, "ghdeb"); err != nil {
+		if err := writeSystemCatalog(path, current, "gh3deb"); err != nil {
 			return fmt.Errorf("写入目录失败: %w", err)
 		}
 	}
@@ -1973,6 +2957,33 @@ func cmdUpdate(args []string) error {
 		entry := entries[name]
 
 		sp := &state.PkgState{Name: name, Repo: entry.Repo, Arch: sysArch}
+
+		// 直接 URL 来源的条目：用 dpkg 反查已装状态，并自动发现最新版本
+		if entry.IsDirectURL() {
+			sp.Repo = entry.URL
+			dpkgName := name
+			if entry.PrettyName != "" {
+				dpkgName = entry.PrettyName
+			}
+			if dp := installed[dpkgName]; dp != nil {
+				sp.Installed = true
+				sp.InstalledVersion = dp.Version
+				sp.InstallTime = deb.InstallTimeOf(dpkgName)
+				vlog("已装 %s (%s): dpkg 版本 %q，安装于 %s", name, dpkgName, dp.Version, sp.InstallTime)
+			}
+			// 最新版本：自动发现（APT 索引 / latest_url / 目录列表）
+			if latest, _, derr := discoverLatest(entry, dpkgName); derr == nil && latest != "" {
+				sp.GitHubVersion = latest
+				vlog("最新版本 %s: %s", name, latest)
+			} else if derr != nil {
+				vlog("最新版本 %s: 发现失败 (%v)", name, derr)
+			}
+			if sp.Installed && sp.InstalledVersion != "" && sp.GitHubVersion != "" {
+				sp.Upgradable = compareVersion(sp.InstalledVersion, sp.GitHubVersion) < 0
+			}
+			snap.Set(name, sp)
+			continue
+		}
 
 		// 已装信息：从 dpkg 系统状态反查目录条目（名字优先 + repo 尾段兜底）
 		if entry.Repo != "" {
@@ -2227,10 +3238,10 @@ func cmdHistory(args []string) error {
 
 // --- remove ---
 
-// cmdCatalogModify 修改目录条目：ghdeb catalog modify <pkgname> --repo <owner/repo>
+// cmdCatalogModify 修改目录条目：gh3deb catalog modify <pkgname> --repo <owner/repo>
 func cmdCatalogModify(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("用法: ghdeb catalog modify <pkgname> --repo <owner/repo>")
+		return fmt.Errorf("用法: gh3deb catalog modify <pkgname> --repo <owner/repo>")
 	}
 	name := args[0]
 	var repo string
@@ -2298,7 +3309,7 @@ func modifySystemCatalogRepo(name, repo string) error {
 
 func cmdTestHomepage(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("用法: ghdeb test-homepage <url>")
+		return fmt.Errorf("用法: gh3deb test-homepage <url>")
 	}
 	url := args[0]
 	fmt.Printf("测试: %s\n", url)
@@ -2330,7 +3341,7 @@ func fetchRelease(client *gh.Client, owner, repo, tag string) (*gh.Release, erro
 
 func downloadAsset(client *gh.Client, asset gh.Asset) (string, error) {
 	// 先下载到用户可写的临时文件，再 sudo 移动到系统缓存目录
-	tmp, err := os.CreateTemp("", "ghdeb-*.deb")
+	tmp, err := os.CreateTemp("", "gh3deb-*.deb")
 	if err != nil {
 		return "", err
 	}
