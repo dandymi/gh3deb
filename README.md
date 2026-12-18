@@ -13,7 +13,8 @@ classic repositories, sourced directly from GitHub / GitLab releases:**
 | Updates | per-app & bulk checks vs latest release | apt-like `update`/`upgrade` |
 | Launchers | `.desktop` / `.lnk` / `~/Applications` | handled by the system |
 
-👉 **Desktop app docs: [`app/README.md`](app/README.md)** · v2.0 release notes in
+👉 **Desktop app docs: [`app/README.md`](app/README.md)** · relazione funzionale in
+[`docs/FEATURES.md`](docs/FEATURES.md) · v2.0 release notes in
 [`RELEASE-NOTES.md`](RELEASE-NOTES.md). The CLI documentation follows below, unchanged.
 
 This is a fork of [LeisureLinux/ghdeb](https://github.com/LeisureLinux/ghdeb) with the following improvements integrated:
