@@ -21,3 +21,8 @@ dist/
 
 # deb 包（仅根目录）
 /*.deb
+
+# gh3deb desktop (Electron)
+app/node_modules/
+app/dist/
+app/build/

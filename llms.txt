@@ -82,3 +82,20 @@ gh3deb install myapp
 - Source: https://github.com/LeisureLinux/gh3deb
 - License: MIT
 - Language: Go
+
+## Desktop App (v2.0, `app/`)
+
+gh3deb also ships an Electron desktop app (`app/`) that generalizes the concept beyond .deb:
+
+- Formats: **AppImage, .deb, .rpm** (+ portable binaries on Windows/macOS).
+- Sources: **GitHub and GitLab releases**; the curated catalog (51 apps, migrated from
+  `catalog/catalog.toml` via `app/scripts/gen-catalog.js`) plus user-added repositories.
+- Every install is tracked with its origin (source, project, tag, asset URL) in
+  `installed.json`; generated `.desktop` files embed `X-GH3Deb-*` origin keys.
+- Desktop integration: Linux `.desktop` + extracted AppImage icons, Windows `.lnk` shortcuts,
+  macOS `~/Applications` bundles; AppImage updates replace the file in place.
+- Architecture: zero-dependency Node core in `app/main/core/` (sources, resolve, version,
+  catalog, store, downloads, installers, updater), sandboxed vanilla renderer, IPC API in
+  `app/main/ipc.js`; tests with `node --test` (`npm test`, `GH3DEB_LIVE=1` for live API smoke).
+- Packaging: electron-builder → AppImage/deb/rpm (Linux), NSIS (Windows), dmg (macOS).
+

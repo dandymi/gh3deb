@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; connect-src 'none'" />
+  <title>gh3deb</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <div class="brand">
+        <div class="brand-logo">g3</div>
+        <div>
+          <div class="brand-name">gh3deb</div>
+          <div class="brand-sub">GitHub/GitLab app manager</div>
+        </div>
+      </div>
+      <nav id="nav">
+        <button class="nav-item active" data-view="discover">
+          <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8Zm-1-13h2v6h-2Zm0 8h2v2h-2Z" fill="currentColor"/></svg>
+          <span>Discover</span>
+        </button>
+        <button class="nav-item" data-view="installed">
+          <svg viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 2v14h14V5Zm2 3h10v2H7Zm0 4h10v2H7Zm0 4h6v2H7Z" fill="currentColor"/></svg>
+          <span>Installed</span>
+          <span class="count" id="installed-count"></span>
+        </button>
+        <button class="nav-item" data-view="updates">
+          <svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 8 8h2A10 10 0 1 1 12 2Zm.71 5.29L16.41 13H14v5h-4v-5H7.59l3.7-3.71a1 1 0 0 1 1.42 0Z" fill="currentColor"/></svg>
+          <span>Updates</span>
+          <span class="count badge" id="updates-count" hidden></span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 4 4 4 4 0 0 0-4-4Zm0 6a2 2 0 1 1 2-2 2 2 0 0 1-2 2Zm9.4-3.4-1.8-.5a7.6 7.6 0 0 0-.7-1.7l1-1.6-1.7-1.7-1.6 1a7.6 7.6 0 0 0-1.7-.7l-.5-1.8h-2.4l-.5 1.8a7.6 7.6 0 0 0-1.7.7l-1.6-1L5.6 6.8l1 1.6a7.6 7.6 0 0 0-.7 1.7l-1.8.5v2.8l1.8.5a7.6 7.6 0 0 0 .7 1.7l-1 1.6 1.7 1.7 1.6-1a7.6 7.6 0 0 0 1.7.7l.5 1.8h2.8l.5-1.8a7.6 7.6 0 0 0 1.7-.7l1.6 1 1.7-1.7-1-1.6a7.6 7.6 0 0 0 .7-1.7l1.8-.5Z" fill="currentColor" transform="translate(1.4 1.4) scale(.88)"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <div id="sys-info">…</div>
+      </div>
+    </aside>
+
+    <main id="main">
+      <div id="demo-banner" hidden>This is a preview with demo data (Electron API not available).</div>
+
+      <!-- DISCOVER -->
+      <section id="view-discover" class="view">
+        <header class="view-head">
+          <h1>Discover</h1>
+          <div class="head-actions">
+            <input id="search" type="search" placeholder="Search apps, tools, repos…" autocomplete="off" />
+            <button id="btn-add-repo" class="btn">+ Add repository</button>
+          </div>
+        </header>
+        <div id="chips" class="chips"></div>
+        <div id="catalog-grid" class="grid"></div>
+      </section>
+
+      <!-- INSTALLED -->
+      <section id="view-installed" class="view" hidden>
+        <header class="view-head">
+          <h1>Installed</h1>
+          <div class="head-actions">
+            <button id="btn-refresh-installed" class="btn">Refresh</button>
+          </div>
+        </header>
+        <div id="installed-list" class="list"></div>
+      </section>
+
+      <!-- UPDATES -->
+      <section id="view-updates" class="view" hidden>
+        <header class="view-head">
+          <h1>Updates</h1>
+          <div class="head-actions">
+            <button id="btn-check-updates" class="btn primary">Check for updates</button>
+            <button id="btn-update-all" class="btn" hidden>Update all</button>
+          </div>
+        </header>
+        <div id="updates-list" class="list"><div class="empty">Run a check to see available updates.</div></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="view-settings" class="view" hidden>
+        <header class="view-head"><h1>Settings</h1></header>
+        <form id="settings-form" class="settings"></form>
+      </section>
+    </main>
+  </div>
+
+  <!-- detail drawer -->
+  <div id="drawer-backdrop" hidden></div>
+  <aside id="drawer" hidden></aside>
+
+  <!-- add-repo dialog -->
+  <div id="modal-backdrop" hidden></div>
+  <div id="modal" hidden></div>
+
+  <!-- job bar + toasts -->
+  <div id="jobs"></div>
+  <div id="toasts"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

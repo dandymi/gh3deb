@@ -2,6 +2,20 @@
 
 ![gh3deb-demo](docs/demo/gh3deb-demo.gif)
 
+**gh3deb ships two tools that share one goal — install and update apps that live outside the
+classic repositories, sourced directly from GitHub / GitLab releases:**
+
+| | gh3deb **Desktop** (`app/`) | gh3deb **CLI** (`cmd/`) |
+|---|---|---|
+| Runtime | Electron, cross-platform (Linux/Win/Mac) | Go, Debian/Ubuntu |
+| Formats | **AppImage + .deb + .rpm** (+ portable binaries) | .deb |
+| Discovery | curated catalog + any GitHub/GitLab repo | curated catalog + `owner/repo` |
+| Updates | per-app & bulk checks vs latest release | apt-like `update`/`upgrade` |
+| Launchers | `.desktop` / `.lnk` / `~/Applications` | handled by the system |
+
+👉 **Desktop app docs: [`app/README.md`](app/README.md)** · v2.0 release notes in
+[`RELEASE-NOTES.md`](RELEASE-NOTES.md). The CLI documentation follows below, unchanged.
+
 This is a fork of [LeisureLinux/ghdeb](https://github.com/LeisureLinux/ghdeb) with the following improvements integrated:
 
 ## Improvements Integrated

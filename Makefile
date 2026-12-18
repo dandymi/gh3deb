@@ -1,4 +1,4 @@
-.PHONY: build install clean test
+.PHONY: build install clean test app-install app-test app-start app-catalog app-dist
 
 BINARY = gh3deb
 
@@ -49,3 +49,21 @@ build-all-deb:
 ARCH ?= $(shell go env GOARCH)
 build-deb:
 	@bash build-deb.sh $(ARCH)
+
+# ---------- gh3deb desktop (Electron, in app/) ----------
+app-install:
+	cd app && npm install
+
+app-test:
+	cd app && npm test
+
+app-start:
+	cd app && npm start
+
+# regenerate the desktop catalog from the legacy CLI catalog.toml
+app-catalog:
+	cd app && npm run gen-catalog
+
+# package the desktop app for the current platform (electron-builder)
+app-dist:
+	cd app && npm run dist

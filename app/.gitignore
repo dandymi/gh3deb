@@ -1,0 +1,4 @@
+# gh3deb desktop build artifacts & dependencies
+node_modules/
+dist/
+build/

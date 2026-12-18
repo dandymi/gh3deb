@@ -1,0 +1,692 @@
+{
+  "schema": 2,
+  "generator": "app/scripts/gen-catalog.js — migrated from catalog/catalog.toml (LeisureLinux/ghdeb) + curated GUI/GitLab entries",
+  "apps": [
+    {
+      "id": "gh3deb",
+      "name": "gh3deb",
+      "source": "github",
+      "project": "LeisureLinux/gh3deb",
+      "repoUrl": "https://github.com/LeisureLinux/gh3deb",
+      "website": "https://github.com/LeisureLinux/gh3deb",
+      "summary": "管理从 GitHub Releases 下载的 .deb 包",
+      "categories": [
+        "dev"
+      ],
+      "formats": []
+    },
+    {
+      "id": "act",
+      "name": "act",
+      "source": "github",
+      "project": "nektos/act",
+      "repoUrl": "https://github.com/nektos/act",
+      "website": "https://github.com/nektos/act",
+      "summary": "Run your GitHub Actions locally",
+      "categories": [
+        "dev"
+      ],
+      "formats": []
+    },
+    {
+      "id": "age",
+      "name": "age",
+      "source": "github",
+      "project": "FiloSottile/age",
+      "repoUrl": "https://github.com/FiloSottile/age",
+      "website": "https://github.com/FiloSottile/age",
+      "summary": "A simple, modern and secure encryption tool",
+      "categories": [
+        "cli"
+      ],
+      "formats": []
+    },
+    {
+      "id": "balena-etcher",
+      "name": "balenaEtcher",
+      "source": "github",
+      "project": "balena-io/etcher",
+      "repoUrl": "https://github.com/balena-io/etcher",
+      "website": "https://etcher.balena.io",
+      "summary": "Flash OS images to SD cards & USB drives, safely and easily",
+      "categories": [
+        "gui"
+      ],
+      "formats": []
+    },
+    {
+      "id": "bat",
+      "name": "bat",
+      "source": "github",
+      "project": "sharkdp/bat",
+      "repoUrl": "https://github.com/sharkdp/bat",
+      "website": "https://github.com/sharkdp/bat",
+      "summary": "A cat(1) clone with syntax highlighting and Git integration",
+      "categories": [
+        "dev"
+      ],
+      "formats": []
+    },
+    {
+      "id": "beszel",
+      "name": "Beszel",
+      "source": "github",
+      "project": "henrygd/beszel",
+      "repoUrl": "https://github.com/henrygd/beszel",
+      "website": "https://github.com/henrygd/beszel",
+      "summary": "Lightweight server monitoring hub with historical data and Docker stats",
+      "categories": [
+        "system",
+        "dev"
+      ],
+      "formats": []
+    },
+    {
+      "id": "bottom",
+      "name": "bottom",
+      "source": "github",
+      "project": "ClementTsang/bottom",
+      "repoUrl": "https://github.com/ClementTsang/bottom",
+      "website": "https://github.com/ClementTsang/bottom",
+      "summary": "A customizable cross-platform graphical process/system monitor",
+      "categories": [
+        "system"
+      ],
+      "formats": []
+    },
+    {
+      "id": "btop",
+      "name": "btop++",
+      "source": "github",
+      "project": "aristocratos/btop",
+      "repoUrl": "https://github.com/aristocratos/btop",
+      "website": "https://github.com/aristocratos/btop",
+      "summary": "A resource monitor with style and features",
+      "categories": [
+        "system"
+      ],
+      "formats": []
+    },
+    {
+      "id": "caddy",
+      "name": "Caddy",
+      "source": "github",
+      "project": "caddyserver/caddy",
+      "repoUrl": "https://github.com/caddyserver/caddy",
+      "website": "https://caddyserver.com",
+      "summary": "Fast and extensible multi-platform HTTP/1-2-3 web server with automatic HTTPS",
+      "categories": [
+        "cli"
+      ],
+      "formats": []
+    },
+    {
+      "id": "chezmoi",
+      "name": "chezmoi",
+      "source": "github",
+      "project": "twpayne/chezmoi",
+      "repoUrl": "https://github.com/twpayne/chezmoi",
+      "website": "https://www.chezmoi.io",
+      "summary": "Manage your dotfiles across multiple diverse machines, securely",
+      "categories": [
+        "cli"
+      ],
+      "formats": []
+    },
+    {
+      "id": "cosign",
+      "name": "cosign",
+      "source": "github",
+      "project": "sigstore/cosign",
+      "repoUrl": "https://github.com/sigstore/cosign",
+      "website": "https://github.com/sigstore/cosign",
+      "summary": "Container Signing, Verification and Storage in an OCI registry",
+      "categories": [
+        "dev"
+      ],
+      "formats": []
+    },
+    {
+      "id": "dive",
+      "name": "dive",
+      "source": "github",
+      "project": "wagoodman/dive",
+      "repoUrl": "https://github.com/wagoodman/dive",
+      "website": "https://github.com/wagoodman/dive",
+      "summary": "A tool for exploring each layer in a docker image",
+      "categories": [
+        "dev"
+      ],
+      "formats": []
+    },
+    {
+      "id": "doublecmd",
+      "name": "Double Commander",
+      "source": "github",
+      "project": "doublecmd/doublecmd",
+      "repoUrl": "https://github.com/doublecmd/doublecmd",
+      "website": "https://doublecmd.sourceforge.io",
+      "summary": "Cross platform open source file manager with two panels",
+      "categories": [
+        "gui"
+      ],
+      "formats": []
+    },
+    {
+      "id": "drawio",
+      "name": "draw.io",
+      "source": "github",
+      "project": "jgraph/drawio-desktop",
+      "repoUrl": "https://github.com/jgraph/drawio-desktop",
+      "website": "https://www.diagrams.net",
+      "summary": "Diagramming and whiteboarding desktop app",
+      "categories": [
+        "gui"
+      ],
+      "formats": []
+    },
+    {
+      "id": "du-dust",
+      "name": "dust",
+      "source": "github",
+      "project": "bootandy/dust",
+      "repoUrl": "https://github.com/bootandy/dust",
+      "website": "https://github.com/bootandy/dust",
+      "summary": "A more intuitive version of du in rust",
+      "categories": [
+        "cli"
+      ],
+      "formats": []
+    },
+    {
+      "id": "duckdb",
+      "name": "DuckDB",
+      "source": "github",
+      "project": "duckdb/duckdb",
+      "repoUrl": "https://github.com/duckdb/duckdb",
+      "website": "https://duckdb.org",
+      "summary": "An in-process SQL OLAP database management system",
+      "categories": [
+        "system"
+      ],
+      "formats": []
+    },
+    {
+      "id": "duf",
+      "name": "duf",
+      "source": "github",
+      "project": "muesli/duf",
+      "repoUrl": "https://github.com/muesli/duf",
+      "website": "https://github.com/muesli/duf",
+      "summary": "Disk Usage/Free Utility",
+      "categories": [
+        "system"
+      ],
+      "formats": []
+    },
+    {
+      "id": "fd-find",
+      "name": "fd-find",
+      "source": "github",
+      "project": "sharkdp/fd",
+      "repoUrl": "https://github.com/sharkdp/fd",
+      "website": "https://github.com/sharkdp/fd",
+      "summary": "A simple, fast and user-friendly alternative to find",
+      "categories": [
+        "cli"
+      ],
+      "formats": []
+    },
+    {
+      "id": "gh",
+      "name": "GitHub CLI",
+      "source": "github",
+      "project": "cli/cli",
+      "repoUrl": "https://github.com/cli/cli",
+      "website": "https://cli.github.com",
+      "summary": "GitHub's official command line tool",
+      "categories": [
+        "dev"
+      ],
+      "formats": []
+    },
+    {
+      "id": "git-delta",
+      "name": "git-delta",
+      "source": "github",
+      "project": "dandavison/delta",
+      "repoUrl": "https://github.com/dandavison/delta",
+      "website": "https://github.com/dandavison/delta",
+      "summary": "A syntax-highlighting pager for git",
+      "categories": [
+        "dev"
+      ],
+      "formats": []
+    },
+    {
+      "id": "gitui",
+      "name": "gitui",
+      "source": "github",
+      "project": "extrawurst/gitui",
+      "repoUrl": "https://github.com/extrawurst/gitui",
+      "website": "https://github.com/extrawurst/gitui",
+      "summary": "Blazing fast terminal-ui for git written in rust",
+      "categories": [
+        "dev"
+      ],
+      "formats": []
+    },
+    {
+      "id": "goreleaser",
+      "name": "GoReleaser",
+      "source": "github",
+      "project": "goreleaser/goreleaser",
+      "repoUrl": "https://github.com/goreleaser/goreleaser",
+      "website": "https://goreleaser.com",
+      "summary": "Deliver Go binaries as fast and easily as possible",
+      "categories": [
+        "cli"
+      ],
+      "formats": []
+    },
+    {
+      "id": "grype",
+      "name": "Grype",
+      "source": "github",
+      "project": "anchore/grype",
+      "repoUrl": "https://github.com/anchore/grype",
+      "website": "https://github.com/anchore/grype",
+      "summary": "A vulnerability scanner for container images and filesystems",
+      "categories": [
+        "system",
+        "dev"
+      ],
+      "formats": []
+    },
+    {
+      "id": "hyperfine",
+      "name": "hyperfine",
+      "source": "github",
+      "project": "sharkdp/hyperfine",
+      "repoUrl": "https://github.com/sharkdp/hyperfine",
+      "website": "https://github.com/sharkdp/hyperfine",
+      "summary": "A command-line benchmarking tool",
+      "categories": [
+        "cli"
+      ],
+      "formats": []
+    },
+    {
+      "id": "k9s",
+      "name": "K9s",
+      "source": "github",
+      "project": "derailed/k9s",
+      "repoUrl": "https://github.com/derailed/k9s",
+      "website": "https://k9scli.io",
+      "summary": "Kubernetes CLI To Manage Your Clusters In Style",
+      "categories": [
+        "dev"
+      ],
+      "formats": []
+    },
+    {
+      "id": "keepassxc",
+      "name": "KeePassXC",
+      "source": "github",
+      "project": "keepassxreboot/keepassxc",
+      "repoUrl": "https://github.com/keepassxreboot/keepassxc",
+      "website": "https://keepassxc.org",
+      "summary": "Cross Platform Password Manager",
+      "categories": [
+        "gui"
+      ],
+      "formats": []
+    },
+    {
+      "id": "lazygit",
+      "name": "lazygit",
+      "source": "github",
+      "project": "jesseduffield/lazygit",
+      "repoUrl": "https://github.com/jesseduffield/lazygit",
+      "website": "https://github.com/jesseduffield/lazygit",
+      "summary": "Simple terminal UI for git commands",
+      "categories": [
+        "dev"
+      ],
+      "formats": []
+    },
+    {
+      "id": "localsend",
+      "name": "LocalSend",
+      "source": "github",
+      "project": "localsend/localsend",
+      "repoUrl": "https://github.com/localsend/localsend",
+      "website": "https://localsend.org",
+      "summary": "An open source cross-platform alternative to AirDrop",
+      "categories": [
+        "cli"
+      ],
+      "formats": []
+    },
+    {
+      "id": "logseq",
+      "name": "Logseq",
+      "source": "github",
+      "project": "logseq/logseq",
+      "repoUrl": "https://github.com/logseq/logseq",
+      "website": "https://logseq.com",
+      "summary": "A privacy-first, open-source platform for knowledge management",
+      "categories": [
+        "gui"
+      ],
+      "formats": []
+    },
+    {
+      "id": "lsd",
+      "name": "lsd",
+      "source": "github",
+      "project": "lsd-rs/lsd",
+      "repoUrl": "https://github.com/lsd-rs/lsd",
+      "website": "https://github.com/lsd-rs/lsd",
+      "summary": "The next gen ls command",
+      "categories": [
+        "cli"
+      ],
+      "formats": []
+    },
+    {
+      "id": "micro",
+      "name": "micro",
+      "source": "github",
+      "project": "zyedidia/micro",
+      "repoUrl": "https://github.com/zyedidia/micro",
+      "website": "https://micro-editor.github.io",
+      "summary": "A modern and intuitive terminal-based text editor",
+      "categories": [
+        "gui"
+      ],
+      "formats": []
+    },
+    {
+      "id": "mise",
+      "name": "mise",
+      "source": "github",
+      "project": "jdx/mise",
+      "repoUrl": "https://github.com/jdx/mise",
+      "website": "https://mise.jdx.dev",
+      "summary": "dev tools, env vars, tasks (formerly rtx/asdf-compatible)",
+      "categories": [
+        "dev"
+      ],
+      "formats": []
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama",
+      "source": "github",
+      "project": "ollama/ollama",
+      "repoUrl": "https://github.com/ollama/ollama",
+      "website": "https://ollama.com",
+      "summary": "Get up and running with large language models locally",
+      "categories": [
+        "cli"
+      ],
+      "formats": []
+    },
+    {
+      "id": "ripgrep",
+      "name": "ripgrep",
+      "source": "github",
+      "project": "BurntSushi/ripgrep",
+      "repoUrl": "https://github.com/BurntSushi/ripgrep",
+      "website": "https://github.com/BurntSushi/ripgrep",
+      "summary": "An extremely fast grep alternative",
+      "categories": [
+        "cli"
+      ],
+      "formats": []
+    },
+    {
+      "id": "ruff",
+      "name": "Ruff",
+      "source": "github",
+      "project": "astral-sh/ruff",
+      "repoUrl": "https://github.com/astral-sh/ruff",
+      "website": "https://github.com/astral-sh/ruff",
+      "summary": "An extremely fast Python linter and code formatter",
+      "categories": [
+        "dev"
+      ],
+      "formats": []
+    },
+    {
+      "id": "rustdesk",
+      "name": "RustDesk",
+      "source": "github",
+      "project": "rustdesk/rustdesk",
+      "repoUrl": "https://github.com/rustdesk/rustdesk",
+      "website": "https://rustdesk.com",
+      "summary": "Open source virtual / remote desktop infrastructure for everyone",
+      "categories": [
+        "network",
+        "gui"
+      ],
+      "formats": []
+    },
+    {
+      "id": "sops",
+      "name": "SOPS",
+      "source": "github",
+      "project": "getsops/sops",
+      "repoUrl": "https://github.com/getsops/sops",
+      "website": "https://github.com/getsops/sops",
+      "summary": "Simple and flexible tool for managing secrets",
+      "categories": [
+        "cli"
+      ],
+      "formats": []
+    },
+    {
+      "id": "starship",
+      "name": "starship",
+      "source": "github",
+      "project": "starship/starship",
+      "repoUrl": "https://github.com/starship/starship",
+      "website": "https://starship.rs",
+      "summary": "The minimal, blazing-fast, and infinitely customizable prompt",
+      "categories": [
+        "cli"
+      ],
+      "formats": []
+    },
+    {
+      "id": "syft",
+      "name": "Syft",
+      "source": "github",
+      "project": "anchore/syft",
+      "repoUrl": "https://github.com/anchore/syft",
+      "website": "https://github.com/anchore/syft",
+      "summary": "CLI tool and library for generating a Software Bill of Materials",
+      "categories": [
+        "cli"
+      ],
+      "formats": []
+    },
+    {
+      "id": "task",
+      "name": "Task",
+      "source": "github",
+      "project": "go-task/task",
+      "repoUrl": "https://github.com/go-task/task",
+      "website": "https://taskfile.dev",
+      "summary": "A task runner / simpler Make alternative written in Go",
+      "categories": [
+        "dev"
+      ],
+      "formats": []
+    },
+    {
+      "id": "tokei",
+      "name": "tokei",
+      "source": "github",
+      "project": "XAMPPRocky/tokei",
+      "repoUrl": "https://github.com/XAMPPRocky/tokei",
+      "website": "https://github.com/XAMPPRocky/tokei",
+      "summary": "Count your code, quickly",
+      "categories": [
+        "cli"
+      ],
+      "formats": []
+    },
+    {
+      "id": "trivy",
+      "name": "Trivy",
+      "source": "github",
+      "project": "aquasecurity/trivy",
+      "repoUrl": "https://github.com/aquasecurity/trivy",
+      "website": "https://github.com/aquasecurity/trivy",
+      "summary": "Find vulnerabilities, misconfigurations, secrets in code and containers",
+      "categories": [
+        "dev"
+      ],
+      "formats": []
+    },
+    {
+      "id": "uv",
+      "name": "uv",
+      "source": "github",
+      "project": "astral-sh/uv",
+      "repoUrl": "https://github.com/astral-sh/uv",
+      "website": "https://github.com/astral-sh/uv",
+      "summary": "An extremely fast Python package installer and resolver",
+      "categories": [
+        "cli"
+      ],
+      "formats": []
+    },
+    {
+      "id": "zellij",
+      "name": "zellij",
+      "source": "github",
+      "project": "zellij-org/zellij",
+      "repoUrl": "https://github.com/zellij-org/zellij",
+      "website": "https://zellij.dev",
+      "summary": "A terminal workspace with batteries included",
+      "categories": [
+        "cli"
+      ],
+      "formats": []
+    },
+    {
+      "id": "zoxide",
+      "name": "zoxide",
+      "source": "github",
+      "project": "ajeetdsouza/zoxide",
+      "repoUrl": "https://github.com/ajeetdsouza/zoxide",
+      "website": "https://github.com/ajeetdsouza/zoxide",
+      "summary": "A smarter cd command, inspired by z and autojump",
+      "categories": [
+        "cli"
+      ],
+      "formats": []
+    },
+    {
+      "id": "glab",
+      "name": "Glab CLI",
+      "source": "gitlab",
+      "project": "gitlab-org/cli",
+      "website": "https://gitlab.com/gitlab-org/cli",
+      "summary": "The GitLab CLI — merge requests, issues and pipelines from the terminal",
+      "categories": [
+        "cli",
+        "dev"
+      ],
+      "formats": [
+        "deb",
+        "rpm",
+        "portable"
+      ],
+      "repoUrl": "https://gitlab.com/gitlab-org/cli"
+    },
+    {
+      "id": "obsidian",
+      "name": "Obsidian",
+      "source": "github",
+      "project": "obsidianmd/obsidian-releases",
+      "website": "https://obsidian.md",
+      "summary": "The free and open knowledge base that works on local Markdown files",
+      "categories": [
+        "gui",
+        "office"
+      ],
+      "formats": [
+        "appimage",
+        "portable"
+      ],
+      "repoUrl": "https://github.com/obsidianmd/obsidian-releases"
+    },
+    {
+      "id": "joplin",
+      "name": "Joplin",
+      "source": "github",
+      "project": "laurent22/joplin",
+      "website": "https://joplinapp.org",
+      "summary": "Privacy-first note taking and to-do application",
+      "categories": [
+        "gui",
+        "office"
+      ],
+      "formats": [
+        "appimage"
+      ],
+      "repoUrl": "https://github.com/laurent22/joplin"
+    },
+    {
+      "id": "jitsi-meet",
+      "name": "Jitsi Meet",
+      "source": "github",
+      "project": "jitsi/jitsi-meet-electron",
+      "website": "https://jitsi.org",
+      "summary": "Video conferencing desktop client",
+      "categories": [
+        "gui",
+        "network"
+      ],
+      "formats": [
+        "appimage"
+      ],
+      "repoUrl": "https://github.com/jitsi/jitsi-meet-electron"
+    },
+    {
+      "id": "gearlever",
+      "name": "Gear Lever",
+      "source": "github",
+      "project": "mijorus/gearlever",
+      "website": "https://github.com/mijorus/gearlever",
+      "summary": "AppImage manager — integrate, update and organize AppImages",
+      "categories": [
+        "gui",
+        "system"
+      ],
+      "formats": [
+        "appimage"
+      ],
+      "repoUrl": "https://github.com/mijorus/gearlever"
+    },
+    {
+      "id": "appimagepool",
+      "name": "AppImage Pool",
+      "source": "github",
+      "project": "prateekmedia/appimagepool",
+      "website": "https://www.pling.com/p/1547076/",
+      "summary": "Simple AppImageHub client ( inspiration for this catalog )",
+      "categories": [
+        "gui"
+      ],
+      "formats": [
+        "appimage"
+      ],
+      "repoUrl": "https://github.com/prateekmedia/appimagepool"
+    }
+  ]
+}

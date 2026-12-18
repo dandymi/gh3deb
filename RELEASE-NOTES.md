@@ -1,3 +1,26 @@
+## gh3deb Desktop v2.0.0 — Electron multi-platform manager
+
+The project now ships a **desktop application** (`app/`, Electron) that turns gh3deb into a
+hybrid between [Gear Lever](https://github.com/mijorus/gearlever) and
+[AppImage Pool](https://github.com/prateekmedia/appimagepool), extended beyond .deb:
+
+- Manages, installs and updates **AppImage, .deb and .rpm** applications that are **not in the
+  classic repositories** and are published only as GitHub / GitLab releases.
+- Curated catalog (migrated from the CLI catalog + GUI/AppImage entries) **plus any
+  GitHub/GitLab repo** addable at runtime ("Add repository").
+- Tracks the **origin references** of every installed app (source, project, tag, asset URL) in
+  a local registry, and mirrors them in `X-GH3Deb-*` keys inside the generated launchers.
+- Creates **desktop launchers cross-platform**: `.desktop` + extracted icons on Linux,
+  Desktop/Start-Menu shortcuts on Windows, `~/Applications` bundles on macOS.
+- Asset matching, dpkg-compatible version comparison and resumable downloads are ported from
+  the Go CLI into a zero-dependency Node core, fully covered by `node --test` suites.
+- Packaging targets for Linux (AppImage/deb/rpm), Windows (NSIS) and macOS (dmg) via
+  electron-builder. See `app/README.md`.
+
+The classic **Go CLI** (`cmd/gh3deb`, .deb-focused, APT-repo workflow) remains unchanged and
+fully supported; the desktop catalog (`app/catalog/catalog.json`) is generated from the same
+`catalog/catalog.toml`.
+
 ## gh3deb v1.0.0
 
 This is a fork of [LeisureLinux/ghdeb](https://github.com/LeisureLinux/ghdeb) with the following improvements integrated:
